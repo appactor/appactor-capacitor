@@ -60,6 +60,9 @@ const METHOD_NAMES = {
   activeEntitlementKeysOffline: 'active_entitlement_keys_offline',
   getRemoteConfigs: 'get_remote_configs',
   getExperimentAssignment: 'get_experiment_assignment',
+  getCachedExperimentAssignment: 'get_cached_experiment_assignment',
+  refreshExperiments: 'refresh_experiments',
+  logExperimentExposure: 'log_experiment_exposure',
   setLogLevel: 'set_log_level',
   enableAppleSearchAdsTracking: 'enable_apple_search_ads_tracking',
   presentOfferCodeRedeemSheet: 'present_offer_code_redeem_sheet',
@@ -658,6 +661,39 @@ export class AppActor {
    */
   async getExperiment(experimentKey: string): Promise<AppActorExperiment> {
     return new AppActorExperiment(experimentKey, await this.getExperimentAssignment(experimentKey));
+  }
+
+  /** Reads the cached assignment for `experimentKey` without making a network request, or `null`. */
+  async getCachedExperimentAssignment(experimentKey: string): Promise<AppActorExperimentAssignment | null> {
+    const response = await this.call(METHOD_NAMES.getCachedExperimentAssignment, {
+      experiment_key: experimentKey,
+    });
+    if (response.experiment_key == null) {
+      return null;
+    }
+    return AppActorExperimentAssignment.fromJson(response);
+  }
+
+  /**
+   * Reads the user's cached standing in an experiment without making a network request.
+   *
+   * Never `null`: when no cached assignment exists the result reports
+   * `isEnrolled === false`, `variantKey === null`, and every typed getter returns its default.
+   */
+  async getCachedExperiment(experimentKey: string): Promise<AppActorExperiment> {
+    return new AppActorExperiment(experimentKey, await this.getCachedExperimentAssignment(experimentKey));
+  }
+
+  /** Forces a fresh evaluation of all experiment assignments from the server. */
+  async refreshExperiments(): Promise<void> {
+    await this.call(METHOD_NAMES.refreshExperiments);
+  }
+
+  /** Reports an explicit experiment exposure for `experimentKey`. */
+  async logExperimentExposure(experimentKey: string): Promise<void> {
+    await this.call(METHOD_NAMES.logExperimentExposure, {
+      experiment_key: experimentKey,
+    });
   }
 
   async getRemoteConfig(key: string): Promise<AppActorRemoteConfigItem | null> {

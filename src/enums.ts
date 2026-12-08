@@ -59,6 +59,8 @@ export enum AppActorSubscriptionStatus {
   Active = 'active',
   GracePeriod = 'grace_period',
   BillingRetry = 'billing_retry',
+  Paused = 'paused',
+  OnHold = 'on_hold',
   Expired = 'expired',
   Revoked = 'revoked',
   Upgraded = 'upgraded',
@@ -131,9 +133,39 @@ export enum AppActorAttributionStatus {
 
 export enum AppActorPurchaseStatus {
   Purchased = 'purchased',
+  Queued = 'queued',
   Cancelled = 'cancelled',
   Pending = 'pending',
   Restored = 'restored',
+  Unknown = 'unknown',
+}
+
+export enum AppActorSubscriptionPeriodUnit {
+  Day = 'day',
+  Week = 'week',
+  Month = 'month',
+  Year = 'year',
+  Unknown = 'unknown',
+}
+
+export enum AppActorSubscriptionOfferType {
+  Introductory = 'introductory',
+  Promotional = 'promotional',
+  WinBack = 'winBack',
+  Unknown = 'unknown',
+}
+
+export enum AppActorOfferPaymentMode {
+  FreeTrial = 'freeTrial',
+  PayAsYouGo = 'payAsYouGo',
+  PayUpFront = 'payUpFront',
+  Unknown = 'unknown',
+}
+
+export enum AppActorRecurrenceMode {
+  InfiniteRecurring = 'infinite_recurring',
+  FiniteRecurring = 'finite_recurring',
+  NonRecurring = 'non_recurring',
   Unknown = 'unknown',
 }
 
@@ -199,8 +231,11 @@ export function parsePeriodType(value: unknown): AppActorPeriodType {
 
 export function parseSubscriptionStatus(value: unknown): AppActorSubscriptionStatus {
   return fromEnumValue(Object.values(AppActorSubscriptionStatus), value, AppActorSubscriptionStatus.Unknown, {
-    gracePeriod: AppActorSubscriptionStatus.GracePeriod,
-    billingRetry: AppActorSubscriptionStatus.BillingRetry,
+    'grace': AppActorSubscriptionStatus.GracePeriod,
+    'gracePeriod': AppActorSubscriptionStatus.GracePeriod,
+    'billingRetry': AppActorSubscriptionStatus.BillingRetry,
+    'onHold': AppActorSubscriptionStatus.OnHold,
+    'on-hold': AppActorSubscriptionStatus.OnHold,
   });
 }
 
@@ -230,6 +265,41 @@ export function parsePurchaseStatus(value: unknown): AppActorPurchaseStatus {
 
 export function parseVerificationResult(value: unknown): AppActorVerificationResult {
   return fromEnumValue(Object.values(AppActorVerificationResult), value, AppActorVerificationResult.NotRequested);
+}
+
+export function parseSubscriptionPeriodUnit(value: unknown): AppActorSubscriptionPeriodUnit {
+  return fromEnumValue(
+    Object.values(AppActorSubscriptionPeriodUnit),
+    typeof value === 'string' ? value.toLowerCase() : value,
+    AppActorSubscriptionPeriodUnit.Unknown,
+  );
+}
+
+export function parseSubscriptionOfferType(value: unknown): AppActorSubscriptionOfferType {
+  return fromEnumValue(Object.values(AppActorSubscriptionOfferType), value, AppActorSubscriptionOfferType.Unknown, {
+    win_back: AppActorSubscriptionOfferType.WinBack,
+    winback: AppActorSubscriptionOfferType.WinBack,
+  });
+}
+
+export function parseOfferPaymentMode(value: unknown): AppActorOfferPaymentMode {
+  return fromEnumValue(Object.values(AppActorOfferPaymentMode), value, AppActorOfferPaymentMode.Unknown, {
+    free_trial: AppActorOfferPaymentMode.FreeTrial,
+    pay_as_you_go: AppActorOfferPaymentMode.PayAsYouGo,
+    discounted_recurring: AppActorOfferPaymentMode.PayAsYouGo,
+    discountedRecurring: AppActorOfferPaymentMode.PayAsYouGo,
+    pay_up_front: AppActorOfferPaymentMode.PayUpFront,
+    single_payment: AppActorOfferPaymentMode.PayUpFront,
+    singlePayment: AppActorOfferPaymentMode.PayUpFront,
+  });
+}
+
+export function parseRecurrenceMode(value: unknown): AppActorRecurrenceMode {
+  return fromEnumValue(Object.values(AppActorRecurrenceMode), value, AppActorRecurrenceMode.Unknown, {
+    infiniteRecurring: AppActorRecurrenceMode.InfiniteRecurring,
+    finiteRecurring: AppActorRecurrenceMode.FiniteRecurring,
+    nonRecurring: AppActorRecurrenceMode.NonRecurring,
+  });
 }
 
 export function appActorLogLevelWireValue(value: AppActorLogLevel): string {
@@ -391,4 +461,36 @@ export function appActorVerificationResultIsVerified(value: AppActorVerification
 
 export function appActorVerificationResultFromString(value: string): AppActorVerificationResult {
   return parseVerificationResult(value);
+}
+
+export function appActorSubscriptionPeriodUnitWireValue(value: AppActorSubscriptionPeriodUnit): string {
+  return value;
+}
+
+export function appActorSubscriptionPeriodUnitFromString(value: string): AppActorSubscriptionPeriodUnit {
+  return parseSubscriptionPeriodUnit(value);
+}
+
+export function appActorSubscriptionOfferTypeWireValue(value: AppActorSubscriptionOfferType): string {
+  return value;
+}
+
+export function appActorSubscriptionOfferTypeFromString(value: string): AppActorSubscriptionOfferType {
+  return parseSubscriptionOfferType(value);
+}
+
+export function appActorOfferPaymentModeWireValue(value: AppActorOfferPaymentMode): string {
+  return value;
+}
+
+export function appActorOfferPaymentModeFromString(value: string): AppActorOfferPaymentMode {
+  return parseOfferPaymentMode(value);
+}
+
+export function appActorRecurrenceModeWireValue(value: AppActorRecurrenceMode): string {
+  return value;
+}
+
+export function appActorRecurrenceModeFromString(value: string): AppActorRecurrenceMode {
+  return parseRecurrenceMode(value);
 }

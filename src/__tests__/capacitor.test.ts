@@ -819,4 +819,26 @@ describe('AppActor Capacitor bridge', () => {
       expect(listener).not.toHaveBeenCalled();
     });
   });
+
+  it('maps web rejections on the experiment methods to AppActorError.codeNativeBridge', async () => {
+    const { AppActor, AppActorError } = await loadSdk();
+    mocks.platform = 'web';
+    mocks.execute.mockRejectedValue(
+      Object.assign(new Error('AppActor is only available on iOS and Android.'), { code: 'UNAVAILABLE' }),
+    );
+
+    const calls = [
+      () => AppActor.instance.getCachedExperimentAssignment('paywall_test'),
+      () => AppActor.instance.getCachedExperiment('paywall_test'),
+      () => AppActor.instance.refreshExperiments(),
+      () => AppActor.instance.logExperimentExposure('paywall_test'),
+    ];
+
+    for (const run of calls) {
+      await expect(run()).rejects.toMatchObject({
+        code: AppActorError.codeNativeBridge,
+        detail: 'UNAVAILABLE',
+      });
+    }
+  });
 });

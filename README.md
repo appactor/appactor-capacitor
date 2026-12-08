@@ -36,13 +36,17 @@ await AppActor.instance.configure('pk_YOUR_PUBLIC_API_KEY', {
   appUserId: 'user_123', // optional; anonymous when omitted
   options: new AppActorOptions(AppActorLogLevel.Debug),
 });
+// `configure()` is non-blocking: it initializes local state/cache and starts background sync
+// without waiting on the network.
 
 const offerings = await AppActor.instance.getOfferings();
 const monthly = offerings.current?.monthly;
 if (monthly) {
   const result = await AppActor.instance.purchasePackage(monthly, { placement: 'onboarding_paywall' });
-  const customerInfo = result.customerInfo ?? (await AppActor.instance.getCustomerInfo());
-  const isPremium = customerInfo.hasActiveEntitlement('premium');
+  if (result.isPurchased || result.isQueued) {
+    const customerInfo = result.customerInfo ?? (await AppActor.instance.getCustomerInfo());
+    const isPremium = customerInfo.hasActiveEntitlement('premium');
+  }
 }
 ```
 
@@ -78,14 +82,35 @@ if (Capacitor.isNativePlatform()) {
 ```ts
 const offerings = await AppActor.instance.getOfferings();
 offerings.current; // the current offering
+offerings.all; // Record<string, AppActorOffering> keyed by offeringKey (fallback: server id)
 offerings.allOfferings; // AppActorOffering[], current first
+offerings.offering('onboarding'); // looks up offerings.all[key], then scans offeringKey / id
 offerings.getOffering('onboarding'); // by offering key (the dashboard "lookup key")
 const onboarding = await AppActor.instance.getOffering('onboarding'); // fetch + lookup in one call
+
+// Subscription and offer metadata on packages (enriched from StoreKit 2 / Google Play Billing):
+const annual = offerings.current?.annual;
+annual?.subscriptionPeriod; // e.g. { value: 1, unit: 'year' }
+annual?.introductoryOffer; // AppActorSubscriptionOffer | null (free trial / intro discount)
+annual?.isEligibleForIntroOffer; // boolean
+annual?.hasFreeTrial; // true when user gets a free trial via intro offer or pricingPhases
+annual?.promotionalOffers; // AppActorSubscriptionOffer[] (iOS promotional / win-back offers)
+annual?.pricingPhases; // AppActorPricingPhase[] (Android Google Play pricing phases)
+annual?.subscriptionGroupId; // string | null (iOS subscription group)
 
 // Experiments are never null, so there is nothing to null-check.
 const paywall = await AppActor.instance.getExperiment('paywall_test');
 if (paywall.isVariant('annual_first')) showAnnualFirst();
 paywall.variantKey; // 'control', 'annual_first', … or null when not enrolled
+paywall.target; // AppActorExperimentTarget | null ({ type, offeringId, screenRevisionId, remoteConfigValueId })
+paywall.isHoldout; // true when assigned to a holdout variant
+
+// Synchronous cache reads (no network), manual refresh, and explicit exposure logging:
+const cached = await AppActor.instance.getCachedExperiment('paywall_test');
+await AppActor.instance.refreshExperiments();
+if (cached.shouldReportExposure) {
+  await AppActor.instance.logExperimentExposure('paywall_test');
+}
 
 const showOnboarding = (await AppActor.instance.getExperiment('has_onboard')).boolValue(true);
 const title = (await AppActor.instance.getExperiment('onboarding_flow')).get('title') ?? 'Welcome';
@@ -104,13 +129,22 @@ await AppActor.instance.getRemoteConfigInt('max_items'); // integral numbers onl
 ## Purchases
 
 ```ts
-await AppActor.instance.purchasePackage(pkg, {
+const result = await AppActor.instance.purchasePackage(pkg, {
   placement: 'settings_upgrade', // trimmed; dropped when blank or longer than 255 characters
   quantity: 1, // consumables; Google Play takes only 1
   // Android subscription upgrades and downgrades:
   oldPurchaseToken: '…',
   replacementMode: AppActorSubscriptionReplacementMode.ChargeProrated,
 });
+
+if (result.isPurchased) {
+  // Verified immediately with AppActor; result.purchaseInfo?.quantity has the purchased count.
+} else if (result.isQueued) {
+  // Store purchase succeeded, but backend verification is queued for automatic retry.
+  // result.customerInfo may still carry offline-derived entitlements while the queue drains.
+} else if (result.isPending) {
+  // Deferred (e.g. Ask to Buy / pending Google Play payment); resolved via onDeferredPurchaseResolved.
+}
 
 await AppActor.instance.restorePurchases();
 await AppActor.instance.syncPurchases(); // quiet store sync
@@ -146,12 +180,12 @@ anything reaches native code.
 ## Events
 
 Subscriptions are synchronous; keep the handle and call `remove()` when you're done. An event reaches the listeners that
-exist when it arrives, so subscribe before `configure()`. By the time `configure()` resolves (the last one, if calls
-overlap), those `onCustomerInfoUpdated` listeners have received the current customer info, if the SDK has any: on a
-fresh launch from its first sync, and when the page loads into an app that is already running (a WebView reload, or a
-new Android Activity in a live process) from what the SDK already holds, because native is configured already and
-ignores the call. When the SDK has no customer info for the current user yet (a first launch offline, or just after
-`logOut()` or `reset()` until it fetches the new user's), nothing arrives until it does; `getCustomerInfo()` fetches it.
+exist when it arrives, so subscribe before `configure()`. `configure()` is non-blocking: it initializes local SDK state
+and starts background sync without waiting on the network. If the SDK already holds cached customer info for the current
+user (on a returning launch, a WebView reload, or a new Android Activity in a live process), `onCustomerInfoUpdated`
+listeners receive it right away; fresh updates from background sync arrive asynchronously through `onCustomerInfoUpdated`.
+When the SDK has no cached customer info for the current user yet (a first install, or right after `logOut()` / `reset()`),
+nothing is emitted until background sync finishes or you call `getCustomerInfo()`.
 
 ```ts
 const subscription = AppActor.instance.onCustomerInfoUpdated.listen((info) => {
@@ -224,7 +258,8 @@ call is sent, and iOS-only APIs called elsewhere throw `UnsupportedError`.
   `setOneSignalID()`
 - Remote config and experiments: `getRemoteConfigs()`, `getRemoteConfig()`, `getRemoteConfigBool()`,
   `getRemoteConfigString()`, `getRemoteConfigNumber()`, `getRemoteConfigInt()`, `getExperiment()`,
-  `getExperimentAssignment()`
+  `getExperimentAssignment()`, `getCachedExperiment()`, `getCachedExperimentAssignment()`, `refreshExperiments()`,
+  `logExperimentExposure()`
 - Events: `onCustomerInfoUpdated`, `onReceiptPipelineEvent`, `onPurchaseIntent`, `onDeferredPurchaseResolved`,
   `onSdkLog`
 
