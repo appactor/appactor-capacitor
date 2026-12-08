@@ -207,7 +207,7 @@ export class AppActorExperimentAssignment {
 /**
  * A user's standing in one experiment — always returned, also when the user is
  * not in it, so callers never null-check. Use `AppActor.instance.getExperiment`
- * or `AppActor.instance.getCachedExperiment` to get one.
+ * to get one (examples there).
  */
 export class AppActorExperiment {
   constructor(

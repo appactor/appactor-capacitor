@@ -99,18 +99,12 @@ annual?.pricingPhases; // AppActorPricingPhase[] (Android Google Play pricing ph
 annual?.subscriptionGroupId; // string | null (iOS subscription group)
 
 // Experiments are never null, so there is nothing to null-check.
+// Cache-first with automatic background refresh and deduped exposure reporting.
 const paywall = await AppActor.instance.getExperiment('paywall_test');
 if (paywall.isVariant('annual_first')) showAnnualFirst();
 paywall.variantKey; // 'control', 'annual_first', … or null when not enrolled
 paywall.target; // AppActorExperimentTarget | null ({ type, offeringId, screenRevisionId, remoteConfigValueId })
 paywall.isHoldout; // true when assigned to a holdout variant
-
-// Synchronous cache reads (no network), manual refresh, and explicit exposure logging:
-const cached = await AppActor.instance.getCachedExperiment('paywall_test');
-await AppActor.instance.refreshExperiments();
-if (cached.shouldReportExposure) {
-  await AppActor.instance.logExperimentExposure('paywall_test');
-}
 
 const showOnboarding = (await AppActor.instance.getExperiment('has_onboard')).boolValue(true);
 const title = (await AppActor.instance.getExperiment('onboarding_flow')).get('title') ?? 'Welcome';
@@ -258,8 +252,7 @@ call is sent, and iOS-only APIs called elsewhere throw `UnsupportedError`.
   `setOneSignalID()`
 - Remote config and experiments: `getRemoteConfigs()`, `getRemoteConfig()`, `getRemoteConfigBool()`,
   `getRemoteConfigString()`, `getRemoteConfigNumber()`, `getRemoteConfigInt()`, `getExperiment()`,
-  `getExperimentAssignment()`, `getCachedExperiment()`, `getCachedExperimentAssignment()`, `refreshExperiments()`,
-  `logExperimentExposure()`
+  `getExperimentAssignment()`
 - Events: `onCustomerInfoUpdated`, `onReceiptPipelineEvent`, `onPurchaseIntent`, `onDeferredPurchaseResolved`,
   `onSdkLog`
 

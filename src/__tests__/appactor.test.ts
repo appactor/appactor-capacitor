@@ -2425,7 +2425,7 @@ describe('AppActor Capacitor', () => {
     expect(() => AppActorSubscriptionOffer.fromJson({ period: 'P7D' })).toThrow('period must be an object.');
   });
 
-  it('supports cached experiments, refreshExperiments, logExperimentExposure, targets, holdout, and exposure metadata', async () => {
+  it('parses experiment targets, holdout, and exposure metadata via getExperiment and getExperimentAssignment', async () => {
     const wireAssignment = {
       experiment_id: 'exp_paywall',
       experiment_key: 'paywall_v2',
@@ -2447,12 +2447,10 @@ describe('AppActor Capacitor', () => {
       .mockResolvedValueOnce(success(wireAssignment))
       .mockResolvedValueOnce(success(null))
       .mockResolvedValueOnce(success(wireAssignment))
-      .mockResolvedValueOnce(success(null))
-      .mockResolvedValueOnce(success(null))
       .mockResolvedValueOnce(success(null));
 
-    const cachedAssignment = await AppActor.instance.getCachedExperimentAssignment('paywall_v2');
-    expect(cachedAssignment).toEqual(
+    const assignment = await AppActor.instance.getExperimentAssignment('paywall_v2');
+    expect(assignment).toEqual(
       new AppActorExperimentAssignment(
         'exp_paywall',
         'paywall_v2',
@@ -2468,36 +2466,31 @@ describe('AppActor Capacitor', () => {
       ),
     );
 
-    const missingCached = await AppActor.instance.getCachedExperimentAssignment('not_enrolled');
-    expect(missingCached).toBeNull();
+    const missingAssignment = await AppActor.instance.getExperimentAssignment('not_enrolled');
+    expect(missingAssignment).toBeNull();
 
-    const cachedExperiment = await AppActor.instance.getCachedExperiment('paywall_v2');
-    expect(cachedExperiment.isEnrolled).toBe(true);
-    expect(cachedExperiment.variantKey).toBe('annual_first');
-    expect(cachedExperiment.target).toEqual(new AppActorExperimentTarget('offering', 'off_annual_promo'));
-    expect(cachedExperiment.isHoldout).toBe(false);
-    expect(cachedExperiment.exposureMode).toBe('explicit');
-    expect(cachedExperiment.shouldReportExposure).toBe(true);
-    expect(cachedExperiment.get('headline')).toBe('Save 50%');
+    const experiment = await AppActor.instance.getExperiment('paywall_v2');
+    expect(experiment.isEnrolled).toBe(true);
+    expect(experiment.variantKey).toBe('annual_first');
+    expect(experiment.target).toEqual(new AppActorExperimentTarget('offering', 'off_annual_promo'));
+    expect(experiment.isHoldout).toBe(false);
+    expect(experiment.exposureMode).toBe('explicit');
+    expect(experiment.shouldReportExposure).toBe(true);
+    expect(experiment.get('headline')).toBe('Save 50%');
 
-    const unenrolledCached = await AppActor.instance.getCachedExperiment('not_enrolled');
-    expect(unenrolledCached).toEqual(new AppActorExperiment('not_enrolled', null));
-    expect(unenrolledCached.isEnrolled).toBe(false);
-    expect(unenrolledCached.target).toBeNull();
-    expect(unenrolledCached.isHoldout).toBe(false);
-    expect(unenrolledCached.exposureMode).toBeNull();
-    expect(unenrolledCached.shouldReportExposure).toBe(false);
-
-    await AppActor.instance.refreshExperiments();
-    await AppActor.instance.logExperimentExposure('paywall_v2');
+    const unenrolled = await AppActor.instance.getExperiment('not_enrolled');
+    expect(unenrolled).toEqual(new AppActorExperiment('not_enrolled', null));
+    expect(unenrolled.isEnrolled).toBe(false);
+    expect(unenrolled.target).toBeNull();
+    expect(unenrolled.isHoldout).toBe(false);
+    expect(unenrolled.exposureMode).toBeNull();
+    expect(unenrolled.shouldReportExposure).toBe(false);
 
     expect(mockExecute.mock.calls).toEqual([
-      ['get_cached_experiment_assignment', JSON.stringify({ experiment_key: 'paywall_v2' })],
-      ['get_cached_experiment_assignment', JSON.stringify({ experiment_key: 'not_enrolled' })],
-      ['get_cached_experiment_assignment', JSON.stringify({ experiment_key: 'paywall_v2' })],
-      ['get_cached_experiment_assignment', JSON.stringify({ experiment_key: 'not_enrolled' })],
-      ['refresh_experiments', JSON.stringify({})],
-      ['log_experiment_exposure', JSON.stringify({ experiment_key: 'paywall_v2' })],
+      ['get_experiment_assignment', JSON.stringify({ experiment_key: 'paywall_v2' })],
+      ['get_experiment_assignment', JSON.stringify({ experiment_key: 'not_enrolled' })],
+      ['get_experiment_assignment', JSON.stringify({ experiment_key: 'paywall_v2' })],
+      ['get_experiment_assignment', JSON.stringify({ experiment_key: 'not_enrolled' })],
     ]);
 
     // Screen and remote_config targets + holdout experiment assignment
