@@ -23,9 +23,16 @@ npm install appactor-capacitor
 npx cap sync
 ```
 
-Swift Package Manager (the default for new Capacitor 8 apps) and CocoaPods both work; `npx cap sync` wires up
-whichever the app uses. With CocoaPods, run `pod install --repo-update` once if the local specs cache doesn't have the
-`AppActorPlugin` version above yet.
+Swift Package Manager (the default for new Capacitor 8 apps) works out of the box with no `Podfile` changes:
+`AppActor` and `AppActorPlugin` (`0.2.3`) are resolved directly from GitHub via `Package.swift`.
+
+If your app still uses **CocoaPods** instead of Swift Package Manager, resolve `AppActor` and `AppActorPlugin` directly
+from GitHub in `ios/App/Podfile` (CocoaPods Trunk became read-only on December 2, 2026) before running `npx cap sync`:
+
+```ruby
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.2.3'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.2.3'
+```
 
 ## Quick start
 
