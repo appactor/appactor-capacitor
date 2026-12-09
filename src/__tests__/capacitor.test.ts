@@ -410,14 +410,12 @@ describe('AppActor Capacitor bridge', () => {
     await AppActor.instance.setDisplayName(cleared);
     await AppActor.instance.setPhoneNumber(cleared);
     await AppActor.instance.setPushToken(cleared);
-    await AppActor.instance.setCampaign(cleared);
 
     expect(mocks.execute.mock.calls).toEqual([
       ['set_email', JSON.stringify({ email: null })],
       ['set_display_name', JSON.stringify({ display_name: null })],
       ['set_phone_number', JSON.stringify({ phone_number: null })],
       ['set_push_token', JSON.stringify({ push_token: null })],
-      ['set_campaign', JSON.stringify({ value: null })],
     ]);
   });
 

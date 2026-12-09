@@ -528,7 +528,7 @@ describe('AppActor Capacitor', () => {
     });
   });
 
-  it('routes attribution bridge calls with direct payloads and explicit clears', async () => {
+  it('routes attribution bridge calls with direct payloads', async () => {
     await AppActor.instance.updateAttribution(
       new AppActorAttribution({
         provider: AppActorAttributionProvider.Meta,
@@ -539,12 +539,9 @@ describe('AppActor Capacitor', () => {
         },
       }),
     );
-    await AppActor.instance.setMediaSource('facebook');
-    await AppActor.instance.setCampaign(null);
-    await AppActor.instance.setCreative('video_a');
 
-    expect(mockExecute).toHaveBeenNthCalledWith(
-      1,
+    expect(mockExecute).toHaveBeenCalledTimes(1);
+    expect(mockExecute).toHaveBeenCalledWith(
       'update_attribution',
       JSON.stringify({
         provider: 'meta',
@@ -555,9 +552,6 @@ describe('AppActor Capacitor', () => {
         },
       }),
     );
-    expect(mockExecute).toHaveBeenNthCalledWith(2, 'set_media_source', JSON.stringify({ value: 'facebook' }));
-    expect(mockExecute).toHaveBeenNthCalledWith(3, 'set_campaign', JSON.stringify({ value: null }));
-    expect(mockExecute).toHaveBeenNthCalledWith(4, 'set_creative', JSON.stringify({ value: 'video_a' }));
   });
 
   it('custom attribute keys reject reserved prefixes before native dispatch', async () => {
@@ -671,7 +665,9 @@ describe('AppActor Capacitor', () => {
     expect(mockExecute).not.toHaveBeenCalled();
   });
 
-  it('can clear integration identifiers through the native bridge', async () => {
+  it('can set and clear integration identifiers through the native bridge', async () => {
+    await AppActor.instance.setIntegrationIdentifier(AppActorIntegrationIdentifier.AppsFlyerId, 'af-user-123');
+    await AppActor.instance.setCustomIntegrationIdentifier('kochava_device_id', 'kd-123');
     await AppActor.instance.unsetIntegrationIdentifier(AppActorIntegrationIdentifier.AdjustId);
     await AppActor.instance.unsetCustomIntegrationIdentifier('kochava_device_id');
 
@@ -679,12 +675,28 @@ describe('AppActor Capacitor', () => {
       1,
       'set_integration_identifier',
       JSON.stringify({
+        type: 'appsflyer_id',
+        value: 'af-user-123',
+      }),
+    );
+    expect(mockExecute).toHaveBeenNthCalledWith(
+      2,
+      'set_integration_identifier',
+      JSON.stringify({
+        type: 'kochava_device_id',
+        value: 'kd-123',
+      }),
+    );
+    expect(mockExecute).toHaveBeenNthCalledWith(
+      3,
+      'set_integration_identifier',
+      JSON.stringify({
         type: 'adjust_adid',
         value: null,
       }),
     );
     expect(mockExecute).toHaveBeenNthCalledWith(
-      2,
+      4,
       'set_integration_identifier',
       JSON.stringify({
         type: 'kochava_device_id',

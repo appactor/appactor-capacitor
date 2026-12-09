@@ -157,7 +157,13 @@ await AppActor.instance.drainReceiptQueueAndRefreshCustomer(); // explicit recei
 ## Customer attributes and attribution
 
 ```ts
-import { AppActor, AppActorAttributeValue, AppActorIntegrationIdentifier } from 'appactor-capacitor';
+import {
+  AppActor,
+  AppActorAttributeValue,
+  AppActorAttribution,
+  AppActorAttributionProvider,
+  AppActorIntegrationIdentifier,
+} from 'appactor-capacitor';
 
 await AppActor.instance.setAttributes({
   favorite_category: 'watch_faces',
@@ -166,8 +172,12 @@ await AppActor.instance.setAttributes({
 });
 await AppActor.instance.setEmail('user@example.com');
 await AppActor.instance.setIntegrationIdentifier(AppActorIntegrationIdentifier.AppsFlyerId, 'af-user-123');
-await AppActor.instance.setCampaign('spring_sale');
-await AppActor.instance.setCampaign(null); // clears it
+await AppActor.instance.updateAttribution(
+  new AppActorAttribution({
+    provider: AppActorAttributionProvider.Meta,
+    campaign: 'spring_sale',
+  }),
+);
 ```
 
 Custom keys are at most 64 characters of letters, digits and `_ . : -`, and can't start with `appactor.` or
@@ -254,9 +264,7 @@ call is sent, and iOS-only APIs called elsewhere throw `UnsupportedError`.
 - Customer data: `setAttributes()`, `setAttribute()`, `unsetAttribute()`, `setEmail()`, `setDisplayName()`,
   `setPhoneNumber()`, `setPushToken()`, `collectDeviceIdentifiers()`
 - Attribution and integrations: `setIntegrationIdentifier()`, `setCustomIntegrationIdentifier()`,
-  `unsetIntegrationIdentifier()`, `unsetCustomIntegrationIdentifier()`, `updateAttribution()`, `setMediaSource()`, `setCampaign()`, `setAdGroup()`, `setAd()`, `setKeyword()`,
-  `setCreative()`, plus `setAppsFlyerID()`, `setAdjustID()`, `setBranchID()`, `setFirebaseAppInstanceID()`,
-  `setOneSignalID()`
+  `unsetIntegrationIdentifier()`, `unsetCustomIntegrationIdentifier()`, `updateAttribution()`
 - Remote config and experiments: `getRemoteConfigs()`, `getRemoteConfig()`, `getRemoteConfigBool()`,
   `getRemoteConfigString()`, `getRemoteConfigNumber()`, `getRemoteConfigInt()`, `getExperiment()`,
   `getExperimentAssignment()`
