@@ -9,8 +9,13 @@ import {
   validatePhoneNumber,
 } from './attributes';
 import { currentPlatform, execute, isDevelopmentRuntime } from './bridge';
-import type { AppActorLogLevel, AppActorStoreCapability, AppActorSubscriptionReplacementMode } from './enums';
-import { AppActorIntegrationIdentifier, parseStoreCapability } from './enums';
+import type {
+  AppActorIntegrationIdentifier,
+  AppActorLogLevel,
+  AppActorStoreCapability,
+  AppActorSubscriptionReplacementMode,
+} from './enums';
+import { parseStoreCapability } from './enums';
 import { UnsupportedError } from './errors';
 import {
   AppActorEventStream,
@@ -89,12 +94,6 @@ const METHOD_NAMES = {
   collectDeviceIdentifiers: 'collect_device_identifiers',
   setIntegrationIdentifier: 'set_integration_identifier',
   updateAttribution: 'update_attribution',
-  setMediaSource: 'set_media_source',
-  setCampaign: 'set_campaign',
-  setAdGroup: 'set_ad_group',
-  setAd: 'set_ad',
-  setKeyword: 'set_keyword',
-  setCreative: 'set_creative',
 } as const;
 
 const APP_ACTOR_SINGLETON_GUARD = Symbol('AppActor.singleton');
@@ -575,56 +574,8 @@ export class AppActor {
     });
   }
 
-  async setAppsflyerID(value: string): Promise<void> {
-    await this.setIntegrationIdentifier(AppActorIntegrationIdentifier.AppsFlyerId, value);
-  }
-
-  async setAppsFlyerID(value: string): Promise<void> {
-    await this.setAppsflyerID(value);
-  }
-
-  async setAdjustID(value: string): Promise<void> {
-    await this.setIntegrationIdentifier(AppActorIntegrationIdentifier.AdjustId, value);
-  }
-
-  async setBranchID(value: string): Promise<void> {
-    await this.setIntegrationIdentifier(AppActorIntegrationIdentifier.BranchId, value);
-  }
-
-  async setFirebaseAppInstanceID(value: string): Promise<void> {
-    await this.setIntegrationIdentifier(AppActorIntegrationIdentifier.FirebaseAppInstanceId, value);
-  }
-
-  async setOneSignalID(value: string): Promise<void> {
-    await this.setIntegrationIdentifier(AppActorIntegrationIdentifier.OneSignalPlayerId, value);
-  }
-
   async updateAttribution(attribution: AppActorAttribution): Promise<void> {
     await this.call(METHOD_NAMES.updateAttribution, attribution.toJson());
-  }
-
-  async setMediaSource(value: string | null): Promise<void> {
-    await this.call(METHOD_NAMES.setMediaSource, { value: value ?? null });
-  }
-
-  async setCampaign(value: string | null): Promise<void> {
-    await this.call(METHOD_NAMES.setCampaign, { value: value ?? null });
-  }
-
-  async setAdGroup(value: string | null): Promise<void> {
-    await this.call(METHOD_NAMES.setAdGroup, { value: value ?? null });
-  }
-
-  async setAd(value: string | null): Promise<void> {
-    await this.call(METHOD_NAMES.setAd, { value: value ?? null });
-  }
-
-  async setKeyword(value: string | null): Promise<void> {
-    await this.call(METHOD_NAMES.setKeyword, { value: value ?? null });
-  }
-
-  async setCreative(value: string | null): Promise<void> {
-    await this.call(METHOD_NAMES.setCreative, { value: value ?? null });
   }
 
   async getRemoteConfigs(): Promise<AppActorRemoteConfigs> {

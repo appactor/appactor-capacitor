@@ -11,8 +11,8 @@ React Native SDKs use, so every AppActor SDK behaves the same way.
 | Capacitor            | 8 (tested with 8.5.2)                                       |
 | iOS                  | 16+ (StoreKit 2)                                            |
 | Android              | minSdk 26 (Google Play Billing)                             |
-| iOS native layer     | `AppActorPlugin` 0.2.4 (Swift Package Manager or CocoaPods) |
-| Android native layer | `com.appactor:appactor-plugin` 2.4.5 (Maven Central)        |
+| iOS native layer     | `AppActorPlugin` 0.3.0 (Swift Package Manager or CocoaPods) |
+| Android native layer | `com.appactor:appactor-plugin` 3.0.0 (Maven Central)        |
 
 Capacitor 9 is still in alpha. This release already has the iOS 16 minimum it needs; support comes once 9 is stable.
 
@@ -24,14 +24,14 @@ npx cap sync
 ```
 
 Swift Package Manager (the default for new Capacitor 8 apps) works out of the box with no `Podfile` changes:
-`AppActor` and `AppActorPlugin` (`0.2.4`) are resolved directly from GitHub via `Package.swift`.
+`AppActor` and `AppActorPlugin` (`0.3.0`) are resolved directly from GitHub via `Package.swift`.
 
 If your app still uses **CocoaPods** instead of Swift Package Manager, resolve `AppActor` and `AppActorPlugin` directly
 from GitHub in `ios/App/Podfile` (CocoaPods Trunk became read-only on December 2, 2026) before running `npx cap sync`:
 
 ```ruby
-pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.2.4'
-pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.2.4'
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.0'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.0'
 ```
 
 ## Quick start
@@ -157,7 +157,13 @@ await AppActor.instance.drainReceiptQueueAndRefreshCustomer(); // explicit recei
 ## Customer attributes and attribution
 
 ```ts
-import { AppActor, AppActorAttributeValue, AppActorIntegrationIdentifier } from 'appactor-capacitor';
+import {
+  AppActor,
+  AppActorAttributeValue,
+  AppActorAttribution,
+  AppActorAttributionProvider,
+  AppActorIntegrationIdentifier,
+} from 'appactor-capacitor';
 
 await AppActor.instance.setAttributes({
   favorite_category: 'watch_faces',
@@ -166,8 +172,12 @@ await AppActor.instance.setAttributes({
 });
 await AppActor.instance.setEmail('user@example.com');
 await AppActor.instance.setIntegrationIdentifier(AppActorIntegrationIdentifier.AppsFlyerId, 'af-user-123');
-await AppActor.instance.setCampaign('spring_sale');
-await AppActor.instance.setCampaign(null); // clears it
+await AppActor.instance.updateAttribution(
+  new AppActorAttribution({
+    provider: AppActorAttributionProvider.Meta,
+    campaign: 'spring_sale',
+  }),
+);
 ```
 
 Custom keys are at most 64 characters of letters, digits and `_ . : -`, and can't start with `appactor.` or
@@ -254,9 +264,7 @@ call is sent, and iOS-only APIs called elsewhere throw `UnsupportedError`.
 - Customer data: `setAttributes()`, `setAttribute()`, `unsetAttribute()`, `setEmail()`, `setDisplayName()`,
   `setPhoneNumber()`, `setPushToken()`, `collectDeviceIdentifiers()`
 - Attribution and integrations: `setIntegrationIdentifier()`, `setCustomIntegrationIdentifier()`,
-  `unsetIntegrationIdentifier()`, `unsetCustomIntegrationIdentifier()`, `updateAttribution()`, `setMediaSource()`, `setCampaign()`, `setAdGroup()`, `setAd()`, `setKeyword()`,
-  `setCreative()`, plus `setAppsFlyerID()`, `setAdjustID()`, `setBranchID()`, `setFirebaseAppInstanceID()`,
-  `setOneSignalID()`
+  `unsetIntegrationIdentifier()`, `unsetCustomIntegrationIdentifier()`, `updateAttribution()`
 - Remote config and experiments: `getRemoteConfigs()`, `getRemoteConfig()`, `getRemoteConfigBool()`,
   `getRemoteConfigString()`, `getRemoteConfigNumber()`, `getRemoteConfigInt()`, `getExperiment()`,
   `getExperimentAssignment()`
