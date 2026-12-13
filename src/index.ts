@@ -2,6 +2,7 @@ import { AppActor } from './appactor';
 
 export { AppActor };
 export type {
+  AppActorApiKey,
   AppActorConfigureOptions,
   AppActorPurchasePackageOptions,
   AppActorRestorePurchasesOptions,

@@ -205,19 +205,19 @@ describe('AppActor Capacitor bridge', () => {
 
     mocks.execute.mockResolvedValueOnce(null);
     await expect(AppActor.instance.getCustomerInfo()).rejects.toMatchObject({
-      code: 1001,
+      code: 1097,
       message: 'Null response from native',
     });
 
     mocks.execute.mockResolvedValueOnce('{');
     await expect(AppActor.instance.getCustomerInfo()).rejects.toMatchObject({
-      code: 1002,
+      code: 1098,
       message: 'Invalid JSON from native',
     });
 
     mocks.execute.mockResolvedValueOnce('[]');
     await expect(AppActor.instance.getCustomerInfo()).rejects.toMatchObject({
-      code: 1002,
+      code: 1098,
       message: 'Invalid JSON envelope from native',
     });
   });

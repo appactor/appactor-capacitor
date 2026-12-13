@@ -11,6 +11,9 @@ Pod::Spec.new do |s|
   s.author = package['author']
   s.source = { :git => 'https://github.com/appactor/appactor-capacitor.git', :tag => s.version.to_s }
   s.source_files = 'ios/Sources/**/*.{swift,h,m}'
+  s.resource_bundles = {
+    'AppactorCapacitor_privacy' => ['ios/Sources/AppactorCapacitor/PrivacyInfo.xcprivacy']
+  }
   s.ios.deployment_target = '16.0'
   s.dependency 'Capacitor'
   s.dependency 'AppActorPlugin', '0.3.3'

@@ -14,6 +14,8 @@ export class AppActorError extends Error {
    */
   static readonly codeNativeBridge = 1099;
 
+  static readonly codeNullResponse = 1097;
+  static readonly codeInvalidJson = 1098;
   static readonly codeNotConfigured = 2001;
   static readonly codeAlreadyConfigured = 2002;
   static readonly codeValidation = 2003;

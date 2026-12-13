@@ -21,7 +21,8 @@ let package = Package(
                 .product(name: "Cordova", package: "capacitor-swift-pm"),
                 .product(name: "AppActorPlugin", package: "appactor-ios")
             ],
-            path: "ios/Sources/AppactorCapacitor"),
+            path: "ios/Sources/AppactorCapacitor",
+            resources: [.process("PrivacyInfo.xcprivacy")]),
         .testTarget(
             name: "AppactorCapacitorTests",
             dependencies: ["AppactorCapacitor"],

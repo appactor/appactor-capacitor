@@ -193,6 +193,18 @@ describe('AppActor Capacitor', () => {
     );
   });
 
+  it('accepts plain platform keys and rejects a missing platform', async () => {
+    mocks.platform = 'ios';
+    await AppActor.instance.configure({ apple: 'pk_apple' });
+    expect(mockExecute).toHaveBeenCalledWith('configure', expect.stringContaining('pk_apple'));
+    mocks.platform = 'android';
+    await AppActor.instance.configure({ google: 'pk_google' });
+    expect(mockExecute).toHaveBeenCalledWith('configure', expect.stringContaining('pk_google'));
+    await AppActor.instance.configure({ ios: 'ios_key', android: 'android_key' });
+    expect(mockExecute).toHaveBeenCalledWith('configure', expect.stringContaining('android_key'));
+    await expect(AppActor.instance.configure({ apple: 'apple' })).rejects.toThrow('Missing API key');
+  });
+
   it('selects platform keys for Android and does not run ASA there', async () => {
     mocks.platform = 'android';
     AppActor.instance.enableSearchAdsTracking();
