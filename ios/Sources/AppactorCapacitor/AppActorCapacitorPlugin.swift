@@ -46,7 +46,7 @@ public class AppActorCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
             dropHeldPurchaseIntentsEverywhere()
         }
         let payload = call.getString("payload") ?? "{}"
-        AppActorPlugin.shared.execute(method: method, withJsonString: payload) { response in
+        dispatch(method: method, payload: payload) { response in
             // On the queue events are delivered on, so an event the SDK emitted during the call
             // reaches JavaScript before the call's result does.
             self.onBridgeQueue {
@@ -56,6 +56,11 @@ public class AppActorCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["response": response])
             }
         }
+    }
+
+    // Forward integration keys and attribution fields verbatim, including keys added by newer SDKs.
+    func dispatch(method: String, payload: String, completion: @escaping @Sendable (String) -> Void) {
+        AppActorPlugin.shared.execute(method: method, withJsonString: payload, completion: completion)
     }
 
     /// Every bridge holds its own copy of an intent. Call on this bridge's queue: this copy goes at

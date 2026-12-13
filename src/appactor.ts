@@ -1,4 +1,4 @@
-import type { AppActorAttribution, AppActorKeyValueInput } from './attributes';
+import { AppActorAttribution, type AppActorKeyValueInput } from './attributes';
 import {
   normalizeAttributeValue,
   normalizeKeyValues,
@@ -8,6 +8,7 @@ import {
   validateIntegrationIdentifierValue,
   validatePhoneNumber,
 } from './attributes';
+import { parseAttributionUrl } from './attribution-url';
 import { currentPlatform, execute, isDevelopmentRuntime } from './bridge';
 import type {
   AppActorIntegrationIdentifier,
@@ -572,6 +573,16 @@ export class AppActor {
       type,
       value: null,
     });
+  }
+
+  /** Collect supported campaign fields from a link supplied by the host app. */
+  async collectAttributionFromUrl(url: string): Promise<void> {
+    const link = parseAttributionUrl(url);
+    if (!link) return;
+    for (const [type, value] of link.identifiers) {
+      await this.setCustomIntegrationIdentifier(type, value);
+    }
+    await this.updateAttribution(AppActorAttribution.customProvider('deep_link', link.attribution));
   }
 
   async updateAttribution(attribution: AppActorAttribution): Promise<void> {

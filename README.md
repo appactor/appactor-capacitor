@@ -188,6 +188,28 @@ Custom keys are at most 64 characters of letters, digits and `_ . : -`, and can'
 or `Set`s, at most 20 items). Delete with `unsetAttribute(key)`; `null` is rejected. Invalid input throws before
 anything reaches native code.
 
+### Campaign links and integration IDs
+
+Pass a trusted incoming link to `await AppActor.instance.collectAttributionFromUrl(url)` after consent.
+The helper reads only the query. It saves `ttclid`, `gclid`, `gbraid` and
+`wbraid` as integration IDs. The first available ID in that order, then
+`fbclid`, becomes `click_id`. The raw `fbclid` is kept in attribution
+metadata separately from `fbc`.
+
+`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` and
+`utm_id` map to source, medium, campaign, keyword, creative and campaign ID.
+The first valid value wins. Empty values, control characters and oversized
+values are skipped. Limits in UTF-16 units are 8192 per link, 64 for source,
+120 for campaign ID and 255 for other values. No full URL or IP is sent.
+
+`AppActorIntegrationIdentifier` supports 42 keys. `OneSignalPlayerId` still sends
+`onesignal_id`. Use `OneSignalExternalId` for `onesignal_external_id`.
+Await link collection before switching users. The helper works with the current
+native pins. Additional device IDs from `collectDeviceIdentifiers()` require
+the updated native plugins. On iOS, IDFA requires existing ATT authorization
+and host-loaded AdSupport. On Android, GAID and App Set ID require their
+respective optional Play Services libraries.
+
 ## Events
 
 Subscriptions are synchronous; keep the handle and call `remove()` when you're done. An event reaches the listeners that
@@ -264,7 +286,7 @@ call is sent, and iOS-only APIs called elsewhere throw `UnsupportedError`.
 - Customer data: `setAttributes()`, `setAttribute()`, `unsetAttribute()`, `setEmail()`, `setDisplayName()`,
   `setPhoneNumber()`, `setPushToken()`, `collectDeviceIdentifiers()`
 - Attribution and integrations: `setIntegrationIdentifier()`, `setCustomIntegrationIdentifier()`,
-  `unsetIntegrationIdentifier()`, `unsetCustomIntegrationIdentifier()`, `updateAttribution()`
+  `unsetIntegrationIdentifier()`, `unsetCustomIntegrationIdentifier()`, `updateAttribution()`, `collectAttributionFromUrl()`
 - Remote config and experiments: `getRemoteConfigs()`, `getRemoteConfig()`, `getRemoteConfigBool()`,
   `getRemoteConfigString()`, `getRemoteConfigNumber()`, `getRemoteConfigInt()`, `getExperiment()`,
   `getExperimentAssignment()`
