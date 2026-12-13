@@ -267,6 +267,7 @@ export class AppActor {
     // configure() doesn't send it too, and put back if this one fails, unless a reset came in between.
     const asaOptions = this.stagedAsaOptions;
     this.stagedAsaOptions = undefined;
+    this.identityVersion += 1;
     const resets = this.resets;
 
     setSdkLogMirroring(isDevelopmentRuntime());
@@ -312,6 +313,7 @@ export class AppActor {
    * only this page knows to wait.
    */
   async reset(): Promise<void> {
+    this.identityVersion += 1;
     // Cleared up front so a configure() made before this resolves keeps what it sets.
     this.resets += 1;
     this.stagedAsaOptions = undefined;
@@ -349,7 +351,11 @@ export class AppActor {
     await this.call(METHOD_NAMES.enableInstallReferrer);
   }
 
+  // Invalidate multi-call link collection as soon as an identity transition starts.
+  private identityVersion = 0;
+
   async logIn(appUserId: string): Promise<AppActorCustomerInfo> {
+    this.identityVersion += 1;
     const response = await this.call(METHOD_NAMES.logIn, {
       new_app_user_id: appUserId,
     });
@@ -357,6 +363,7 @@ export class AppActor {
   }
 
   async logOut(): Promise<boolean> {
+    this.identityVersion += 1;
     const response = await this.call(METHOD_NAMES.logOut);
     return asBoolean(response.value) === true;
   }
@@ -579,10 +586,22 @@ export class AppActor {
   async collectAttributionFromUrl(url: string): Promise<void> {
     const link = parseAttributionUrl(url);
     if (!link) return;
+    const version = this.identityVersion;
+    if (this.pendingReset) await this.pendingReset;
+    let failure: { error: unknown } | undefined;
     for (const [type, value] of link.identifiers) {
-      await this.setCustomIntegrationIdentifier(type, value);
+      if (version !== this.identityVersion) break;
+      try {
+        await this.setCustomIntegrationIdentifier(type, value);
+      } catch (error) {
+        // A rejected ID must not discard the other IDs or the campaign.
+        failure ??= { error };
+      }
     }
-    await this.updateAttribution(AppActorAttribution.customProvider('deep_link', link.attribution));
+    if (version === this.identityVersion) {
+      await this.updateAttribution(AppActorAttribution.customProvider('deep_link', link.attribution));
+    }
+    if (failure) throw failure.error;
   }
 
   async updateAttribution(attribution: AppActorAttribution): Promise<void> {
