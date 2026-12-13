@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.3
 
-- Align campaign source fields and reject invisible URL values. Stop pending link writes on identity changes and continue campaign delivery after an individual identifier fails.
-- Added 33 integration identifier keys while preserving the original nine wire values.
+- Updated native SDK pins to `AppActorPlugin` `0.3.3` (iOS) and `com.appactor:appactor-plugin` `3.0.3` (Android).
+- Added 33 integration identifier keys while preserving the original nine wire values (`OneSignalPlayerId` remains `onesignal_id`, and `OneSignalExternalId` sends `onesignal_external_id`).
 - Added `collectAttributionFromUrl` for campaign parameters and TikTok, Google and Meta click IDs.
-- Preserved `OneSignalPlayerId` as `onesignal_id` and added `OneSignalExternalId` as `onesignal_external_id`. Native SDK versions are unchanged.
+- Aligned campaign source fields and rejected invisible URL values; stopped pending link writes on identity changes and continued campaign delivery after an individual identifier fails.
