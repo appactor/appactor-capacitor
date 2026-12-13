@@ -21,6 +21,28 @@ final class AppActorCapacitorPluginTests: XCTestCase {
         XCTAssertNil(envelope["error"])
     }
 
+    func testIntegrationAndLinkPayloadsPassThroughExecute() throws {
+        final class RecordingPlugin: AppActorCapacitorPlugin {
+            var received: (String, String)?
+            override func dispatch(method: String, payload: String, completion: @escaping @Sendable (String) -> Void) {
+                received = (method, payload)
+                completion(#"{"success":true}"#)
+            }
+        }
+        let plugin = RecordingPlugin()
+        let calls = [
+            ("set_integration_identifier", #"{"type":"onesignal_external_id","value":"external"}"#),
+            ("set_integration_identifier", #"{"type":"ttclid","value":"t"}"#),
+            ("update_attribution", #"{"provider":"deep_link","click_id":"t","metadata":{"fbclid":"f"}}"#)
+        ]
+        for (method, payload) in calls {
+            let response = try execute(["method": method, "payload": payload], on: plugin)
+            XCTAssertEqual(plugin.received?.0, method)
+            XCTAssertEqual(plugin.received?.1, payload)
+            XCTAssertEqual(response, #"{"success":true}"#)
+        }
+    }
+
     func testUnknownMethodsResolveWithAnErrorEnvelope() throws {
         let response = try execute(["method": "no_such_method"])
 

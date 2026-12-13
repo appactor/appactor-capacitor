@@ -11,8 +11,8 @@ React Native SDKs use, so every AppActor SDK behaves the same way.
 | Capacitor            | 8 (tested with 8.5.2)                                       |
 | iOS                  | 16+ (StoreKit 2)                                            |
 | Android              | minSdk 26 (Google Play Billing)                             |
-| iOS native layer     | `AppActorPlugin` 0.3.2 (Swift Package Manager or CocoaPods) |
-| Android native layer | `com.appactor:appactor-plugin` 3.0.2 (Maven Central)        |
+| iOS native layer     | `AppActorPlugin` 0.3.3 (Swift Package Manager or CocoaPods) |
+| Android native layer | `com.appactor:appactor-plugin` 3.0.3 (Maven Central)        |
 
 Capacitor 9 is still in alpha. This release already has the iOS 16 minimum it needs; support comes once 9 is stable.
 
@@ -24,14 +24,14 @@ npx cap sync
 ```
 
 Swift Package Manager (the default for new Capacitor 8 apps) works out of the box with no `Podfile` changes:
-`AppActor` and `AppActorPlugin` (`0.3.2`) are resolved directly from GitHub via `Package.swift`.
+`AppActor` and `AppActorPlugin` (`0.3.3`) are resolved directly from GitHub via `Package.swift`.
 
 If your app still uses **CocoaPods** instead of Swift Package Manager, resolve `AppActor` and `AppActorPlugin` directly
 from GitHub in `ios/App/Podfile` (CocoaPods Trunk became read-only on December 2, 2026) before running `npx cap sync`:
 
 ```ruby
-pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.2'
-pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.2'
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.3'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.3'
 ```
 
 ## Quick start
@@ -188,6 +188,33 @@ Custom keys are at most 64 characters of letters, digits and `_ . : -`, and can'
 or `Set`s, at most 20 items). Delete with `unsetAttribute(key)`; `null` is rejected. Invalid input throws before
 anything reaches native code.
 
+### Campaign links and integration IDs
+
+Pass a trusted incoming link to `await AppActor.instance.collectAttributionFromUrl(url)` after consent.
+The helper reads only the query. It saves `ttclid`, `gclid`, `gbraid` and
+`wbraid` as integration IDs. The first available ID in that order, then
+`fbclid`, becomes `click_id`. The raw `fbclid` is kept in attribution
+metadata separately from `fbc`.
+
+`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` and
+`utm_id` map to source, medium, campaign, keyword, creative and campaign ID.
+The provider is `deep_link`. The first valid `utm_source` sets `source`,
+`network` and `provider_name`, with `deep_link` as the fallback. The first
+valid value wins per key. Empty values, control characters, zero-width spaces,
+byte order marks and oversized values are skipped. Limits in UTF-16 units
+are 8192 per link, 64 for source, 120 for campaign ID and 255 for other
+values. No full URL or IP is sent.
+
+`AppActorIntegrationIdentifier` supports 42 keys. `OneSignalPlayerId` still sends
+`onesignal_id`. Use `OneSignalExternalId` for `onesignal_external_id`.
+Await link collection before switching users. A reset, login, logout or new
+configuration on this instance stops the remaining writes. If an ID write
+fails, the helper still attempts the other IDs and campaign for the same
+user and reports the error. On iOS, IDFA collection via `collectDeviceIdentifiers()`
+requires existing ATT authorization and host-loaded AppTrackingTransparency
+and AdSupport. On Android, GAID and App Set ID require their respective
+optional Play Services libraries.
+
 ## Events
 
 Subscriptions are synchronous; keep the handle and call `remove()` when you're done. An event reaches the listeners that
@@ -264,7 +291,7 @@ call is sent, and iOS-only APIs called elsewhere throw `UnsupportedError`.
 - Customer data: `setAttributes()`, `setAttribute()`, `unsetAttribute()`, `setEmail()`, `setDisplayName()`,
   `setPhoneNumber()`, `setPushToken()`, `collectDeviceIdentifiers()`
 - Attribution and integrations: `setIntegrationIdentifier()`, `setCustomIntegrationIdentifier()`,
-  `unsetIntegrationIdentifier()`, `unsetCustomIntegrationIdentifier()`, `updateAttribution()`
+  `unsetIntegrationIdentifier()`, `unsetCustomIntegrationIdentifier()`, `updateAttribution()`, `collectAttributionFromUrl()`
 - Remote config and experiments: `getRemoteConfigs()`, `getRemoteConfig()`, `getRemoteConfigBool()`,
   `getRemoteConfigString()`, `getRemoteConfigNumber()`, `getRemoteConfigInt()`, `getExperiment()`,
   `getExperimentAssignment()`
