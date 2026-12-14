@@ -420,6 +420,26 @@ describe('AppActor Capacitor', () => {
     );
   });
 
+  it('rejects invalid attribute dates before native dispatch', async () => {
+    const invalid = new Date(NaN);
+    expect(() => AppActorAttributeValue.dateTime(invalid)).toThrow('Invalid Date.');
+    await expect(AppActor.instance.setAttributes({ last_seen: invalid })).rejects.toThrow('Invalid Date.');
+    expect(mockExecute).not.toHaveBeenCalled();
+  });
+
+  it('validates nested dates during model comparison', () => {
+    expect(() => appActorModelEquals({ dates: [new Date(NaN)] }, {})).toThrow('Invalid Date.');
+    expect(appActorModelEquals(new Date(0), new Date(0))).toBe(true);
+  });
+
+  it('continues to omit an invalid optional attribution timestamp', () => {
+    const attribution = new AppActorAttribution({
+      provider: AppActorAttributionProvider.Adjust,
+      attributedAt: new Date(NaN),
+    });
+    expect(attribution.toJson()).toEqual({ provider: 'adjust' });
+  });
+
   it('normalizes custom attributes before native dispatch', async () => {
     await AppActor.instance.setAttributes({
       plan: AppActorAttributeValue.string('pro'),
