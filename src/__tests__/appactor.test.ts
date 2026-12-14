@@ -193,6 +193,18 @@ describe('AppActor Capacitor', () => {
     );
   });
 
+  it('accepts plain platform keys and rejects a missing platform', async () => {
+    mocks.platform = 'ios';
+    await AppActor.instance.configure({ apple: 'pk_apple' });
+    expect(mockExecute).toHaveBeenCalledWith('configure', expect.stringContaining('pk_apple'));
+    mocks.platform = 'android';
+    await AppActor.instance.configure({ google: 'pk_google' });
+    expect(mockExecute).toHaveBeenCalledWith('configure', expect.stringContaining('pk_google'));
+    await AppActor.instance.configure({ ios: 'ios_key', android: 'android_key' });
+    expect(mockExecute).toHaveBeenCalledWith('configure', expect.stringContaining('android_key'));
+    await expect(AppActor.instance.configure({ apple: 'apple' })).rejects.toThrow('Missing API key');
+  });
+
   it('selects platform keys for Android and does not run ASA there', async () => {
     mocks.platform = 'android';
     AppActor.instance.enableSearchAdsTracking();
@@ -406,6 +418,26 @@ describe('AppActor Capacitor', () => {
         sync_with_app_store: true,
       }),
     );
+  });
+
+  it('rejects invalid attribute dates before native dispatch', async () => {
+    const invalid = new Date(NaN);
+    expect(() => AppActorAttributeValue.dateTime(invalid)).toThrow('Invalid Date.');
+    await expect(AppActor.instance.setAttributes({ last_seen: invalid })).rejects.toThrow('Invalid Date.');
+    expect(mockExecute).not.toHaveBeenCalled();
+  });
+
+  it('validates nested dates during model comparison', () => {
+    expect(() => appActorModelEquals({ dates: [new Date(NaN)] }, {})).toThrow('Invalid Date.');
+    expect(appActorModelEquals(new Date(0), new Date(0))).toBe(true);
+  });
+
+  it('continues to omit an invalid optional attribution timestamp', () => {
+    const attribution = new AppActorAttribution({
+      provider: AppActorAttributionProvider.Adjust,
+      attributedAt: new Date(NaN),
+    });
+    expect(attribution.toJson()).toEqual({ provider: 'adjust' });
   });
 
   it('normalizes custom attributes before native dispatch', async () => {

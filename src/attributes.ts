@@ -1,7 +1,7 @@
 import type { AppActorAttributionStatus } from './enums';
 import { AppActorAttributionProvider } from './enums';
 import type { JsonObject } from './internal/json';
-import { byteLength, fromEntries, isIterable, isRecord } from './internal/json';
+import { byteLength, fromEntries, isIterable, isoDate, isRecord } from './internal/json';
 
 export type AppActorKeyValueInput<T = unknown> = Record<string, T> | Iterable<readonly [string, T]>;
 
@@ -198,7 +198,7 @@ export class AppActorAttributeValue {
   }
 
   static dateTime(value: Date): AppActorAttributeValue {
-    return new AppActorAttributeValue(value.toISOString(), 'date');
+    return new AppActorAttributeValue(isoDate(value), 'date');
   }
 
   toJson(): unknown {

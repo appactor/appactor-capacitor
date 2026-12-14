@@ -199,9 +199,14 @@ export function compareCodeUnits(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
+export function isoDate(value: Date): string {
+  if (!Number.isFinite(value.getTime())) throw new Error('Invalid Date.');
+  return value.toISOString();
+}
+
 function normalizeForEquality(value: unknown, seen: WeakSet<object> = new WeakSet()): unknown {
   if (value instanceof Date) {
-    return value.toISOString();
+    return isoDate(value);
   }
   if (value instanceof Set) {
     return Array.from(value)

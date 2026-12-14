@@ -134,25 +134,30 @@ function resolveSearchAdsOptions(options?: AppActorSearchAdsOptions): AppActorAs
   );
 }
 
-function resolveApiKey(apiKey: string | AppActorPlatformKeys): string {
-  if (typeof apiKey === 'string') {
-    return apiKey;
-  }
+export type AppActorApiKey =
+  | string
+  | AppActorPlatformKeys
+  | {
+      apple?: string;
+      google?: string;
+    };
 
-  // Duck-typed: TypeScript accepts a plain `{ ios, android }` object here, and so does this.
-  if (!isRecord(apiKey) || typeof apiKey.ios !== 'string' || typeof apiKey.android !== 'string') {
+function resolveApiKey(apiKey: AppActorApiKey): string {
+  if (typeof apiKey === 'string') return apiKey;
+  if (!isRecord(apiKey)) {
     throw new Error('Expected a string or AppActorPlatformKeys.');
   }
 
   const platform = currentPlatform();
-  if (platform === 'ios') {
-    return apiKey.ios;
+  if (platform !== 'ios' && platform !== 'android') {
+    throw new UnsupportedError('AppActorPlatformKeys is only supported on iOS and Android.');
   }
-  if (platform === 'android') {
-    return apiKey.android;
+  const keys: Record<string, unknown> = apiKey;
+  const key = platform === 'ios' ? (keys.ios ?? keys.apple) : (keys.android ?? keys.google);
+  if (typeof key !== 'string' || !key.trim()) {
+    throw new Error(`Missing API key for ${platform}.`);
   }
-
-  throw new UnsupportedError('AppActorPlatformKeys is only supported on iOS and Android.');
+  return key;
 }
 
 function requireIos(methodName: string): void {
@@ -251,7 +256,7 @@ export class AppActor {
     this.stagedAsaOptions = resolveSearchAdsOptions(options);
   }
 
-  async configure(apiKey: string | AppActorPlatformKeys, options: AppActorConfigureOptions = {}): Promise<void> {
+  async configure(apiKey: AppActorApiKey, options: AppActorConfigureOptions = {}): Promise<void> {
     const payload: JsonObject = {
       api_key: resolveApiKey(apiKey),
       ...(options.appUserId !== undefined ? { app_user_id: options.appUserId } : {}),

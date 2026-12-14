@@ -6,9 +6,6 @@ import { AppActorError } from './errors';
 import type { JsonObject } from './internal/json';
 import { asString, ensureRecord, isRecord } from './internal/json';
 
-const PLUGIN_ERROR_NULL_RESPONSE = 1001;
-const PLUGIN_ERROR_INVALID_JSON = 1002;
-
 // Not exported from the package: `removeAllListeners()` on it would cut every event stream.
 const nativePlugin = registerPlugin<AppActorNativePlugin>('AppActor', {
   web: () => import('./web').then((module) => new module.AppActorWeb()),
@@ -27,7 +24,7 @@ export function isDevelopmentRuntime(): boolean {
 function parseNativeEnvelope(payload: string | null | undefined): JsonObject {
   if (payload == null) {
     throw new AppActorError({
-      code: PLUGIN_ERROR_NULL_RESPONSE,
+      code: AppActorError.codeNullResponse,
       message: 'Null response from native',
     });
   }
@@ -37,7 +34,7 @@ function parseNativeEnvelope(payload: string | null | undefined): JsonObject {
     decoded = JSON.parse(payload);
   } catch (error) {
     throw new AppActorError({
-      code: PLUGIN_ERROR_INVALID_JSON,
+      code: AppActorError.codeInvalidJson,
       message: 'Invalid JSON from native',
       detail: error instanceof Error ? error.message : String(error),
     });
@@ -45,7 +42,7 @@ function parseNativeEnvelope(payload: string | null | undefined): JsonObject {
 
   if (!isRecord(decoded)) {
     throw new AppActorError({
-      code: PLUGIN_ERROR_INVALID_JSON,
+      code: AppActorError.codeInvalidJson,
       message: 'Invalid JSON envelope from native',
     });
   }
