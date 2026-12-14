@@ -21,6 +21,11 @@ final class AppActorCapacitorPluginTests: XCTestCase {
         XCTAssertNil(envelope["error"])
     }
 
+    func testNativeDispatcherRecognizesEmptyAdConsentWithoutConfiguration() throws {
+        let response = try execute(["method": "set_ad_consent", "payload": "{}"])
+        XCTAssertEqual(decode(response)?["success"] as? Bool, true)
+    }
+
     func testIntegrationAndLinkPayloadsPassThroughExecute() throws {
         final class RecordingPlugin: AppActorCapacitorPlugin {
             var received: (String, String)?
@@ -31,6 +36,8 @@ final class AppActorCapacitorPluginTests: XCTestCase {
         }
         let plugin = RecordingPlugin()
         let calls = [
+            ("set_ad_consent", #"{"ad_user_data":false,"ad_personalization":true,"tc_string":"abc.DEF-1"}"#),
+            ("set_integration_identifier", #"{"type":"fbc","value":"fb.1.1789123456789.f"}"#),
             ("set_integration_identifier", #"{"type":"onesignal_external_id","value":"external"}"#),
             ("set_integration_identifier", #"{"type":"ttclid","value":"t"}"#),
             ("update_attribution", #"{"provider":"deep_link","click_id":"t","metadata":{"fbclid":"f"}}"#)

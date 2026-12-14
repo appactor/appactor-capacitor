@@ -1,5 +1,6 @@
-import { AppActorAttribution, type AppActorKeyValueInput } from './attributes';
+import { AppActorAttribution, type AppActorAdConsent, type AppActorKeyValueInput } from './attributes';
 import {
+  adConsentPayload,
   normalizeAttributeValue,
   normalizeKeyValues,
   validateCustomKey,
@@ -92,6 +93,8 @@ const METHOD_NAMES = {
   setDisplayName: 'set_display_name',
   setPhoneNumber: 'set_phone_number',
   setPushToken: 'set_push_token',
+  setAdConsent: 'set_ad_consent',
+  collectIabTcfConsent: 'collect_iab_tcf_consent',
   collectDeviceIdentifiers: 'collect_device_identifiers',
   setIntegrationIdentifier: 'set_integration_identifier',
   updateAttribution: 'update_attribution',
@@ -558,6 +561,29 @@ export class AppActor {
     });
   }
 
+  // A reset can defer dispatch until after another user has been configured.
+  private async sendConsent(method: string, payload?: JsonObject): Promise<void> {
+    const version = this.identityVersion;
+    if (this.pendingReset) await this.pendingReset;
+    if (version === this.identityVersion) await execute(method, payload);
+  }
+
+  /**
+   * Update only the supplied Google DMA and IAB TCF signals. Null fields are unchanged.
+   * Web validates the input without storing or sending it.
+   */
+  async setAdConsent(options?: AppActorAdConsent | null): Promise<void> {
+    const payload = adConsentPayload(options);
+    if (!payload || currentPlatform() === 'web') return;
+    await this.sendConsent(METHOD_NAMES.setAdConsent, payload);
+  }
+
+  /** Read IABTCF_TCString once from Android preferences. No-op elsewhere. */
+  async collectIabTcfConsent(): Promise<void> {
+    if (currentPlatform() !== 'android') return;
+    await this.sendConsent(METHOD_NAMES.collectIabTcfConsent);
+  }
+
   async collectDeviceIdentifiers(): Promise<void> {
     await this.call(METHOD_NAMES.collectDeviceIdentifiers);
   }
@@ -587,7 +613,10 @@ export class AppActor {
     });
   }
 
-  /** Collect supported campaign fields from a link supplied by the host app. */
+  /**
+   * Collect campaign fields from a host link. A valid fbclid is kept in
+   * metadata and yields one timestamped fbc integration ID.
+   */
   async collectAttributionFromUrl(url: string): Promise<void> {
     const link = parseAttributionUrl(url);
     if (!link) return;

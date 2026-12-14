@@ -16,6 +16,6 @@ Pod::Spec.new do |s|
   }
   s.ios.deployment_target = '16.0'
   s.dependency 'Capacitor'
-  s.dependency 'AppActorPlugin', '0.3.4'
+  s.dependency 'AppActorPlugin', '0.3.6'
   s.swift_version = '5.9'
 end

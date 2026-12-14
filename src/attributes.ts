@@ -62,6 +62,46 @@ export function validateCustomKey(key: string): void {
   }
 }
 
+export type AppActorAdConsent = {
+  /** Google DMA consent for sending user data for advertising. */
+  adUserData?: boolean | null | undefined;
+  /** Google DMA consent for personalized advertising. */
+  adPersonalization?: boolean | null | undefined;
+  /** IAB TCF string, 1–1024 UTF-8 bytes without whitespace. */
+  tcString?: string | null | undefined;
+};
+
+export function adConsentPayload(options?: AppActorAdConsent | null): JsonObject | null {
+  if (options == null) return null;
+  if (!isRecord(options)) throw new TypeError('Expected an ad consent object.');
+  const { adUserData, adPersonalization, tcString } = options;
+  if (adUserData != null && typeof adUserData !== 'boolean') {
+    throw new TypeError('adUserData must be a boolean.');
+  }
+  if (adPersonalization != null && typeof adPersonalization !== 'boolean') {
+    throw new TypeError('adPersonalization must be a boolean.');
+  }
+  if (tcString != null) {
+    if (typeof tcString !== 'string') throw new TypeError('tcString must be a string.');
+    // Include Foundation's zero-width space and Kotlin's ASCII separators.
+    if (
+      !tcString ||
+      tcString.length > 1024 ||
+      /[\s\u0085\u200b]/.test(tcString) ||
+      Array.from(tcString).some((char) => char >= '\u001c' && char <= '\u001f') ||
+      byteLength(tcString) > 1024
+    ) {
+      throw new Error('tcString must be 1–1024 UTF-8 bytes without whitespace.');
+    }
+  }
+  if (adUserData == null && adPersonalization == null && tcString == null) return null;
+  return {
+    ...(adUserData != null ? { ad_user_data: adUserData } : {}),
+    ...(adPersonalization != null ? { ad_personalization: adPersonalization } : {}),
+    ...(tcString != null ? { tc_string: tcString } : {}),
+  };
+}
+
 export function validateEmail(email: string): void {
   requireUnpadded(email, 'Email');
   if (byteLength(email) > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {

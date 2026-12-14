@@ -11,8 +11,8 @@ React Native SDKs use, so every AppActor SDK behaves the same way.
 | Capacitor            | 8 (tested with 8.5.2)                                       |
 | iOS                  | 16+ (StoreKit 2)                                            |
 | Android              | minSdk 26 (Google Play Billing)                             |
-| iOS native layer     | `AppActorPlugin` 0.3.4 (Swift Package Manager or CocoaPods) |
-| Android native layer | `com.appactor:appactor-plugin` 3.0.4 (Maven Central)        |
+| iOS native layer     | `AppActorPlugin` 0.3.6 (Swift Package Manager or CocoaPods) |
+| Android native layer | `com.appactor:appactor-plugin` 3.0.6 (Maven Central)        |
 
 Capacitor 9 is still in alpha. This release already has the iOS 16 minimum it needs; support comes once 9 is stable.
 
@@ -24,14 +24,14 @@ npx cap sync
 ```
 
 Swift Package Manager (the default for new Capacitor 8 apps) works out of the box with no `Podfile` changes:
-`AppActor` and `AppActorPlugin` (`0.3.4`) are resolved directly from GitHub via `Package.swift`.
+`AppActor` and `AppActorPlugin` (`0.3.6`) are resolved directly from GitHub via `Package.swift`.
 
 If your app still uses **CocoaPods** instead of Swift Package Manager, resolve `AppActor` and `AppActorPlugin` directly
 from GitHub in `ios/App/Podfile` (CocoaPods Trunk became read-only on December 2, 2026) before running `npx cap sync`:
 
 ```ruby
-pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.4'
-pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.4'
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.6'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.6'
 ```
 
 ## Quick start
@@ -188,13 +188,30 @@ Custom keys are at most 64 characters of letters, digits and `_ . : -`, and can'
 or `Set`s, at most 20 items). Delete with `unsetAttribute(key)`; `null` is rejected. Invalid input throws before
 anything reaches native code.
 
+### Advertising consent
+
+Requires iOS `AppActorPlugin` 0.3.5+ and Android `appactor-plugin` 3.0.5+ (bundled by default in `0.3.5` via iOS `0.3.6` and Android `3.0.6`).
+
+```ts
+await AppActor.instance.setAdConsent({ adUserData: false, adPersonalization: false });
+await AppActor.instance.collectIabTcfConsent();
+```
+
+Pass the user's Google DMA choices and optional IAB TCF v2 `tcString` to
+`setAdConsent`. Omitted or null fields stay unchanged. A TC string must
+contain 1–1024 UTF-8 bytes and no whitespace. On Android,
+`collectIabTcfConsent()` reads `IABTCF_TCString` from default preferences
+once per call. It does nothing on iOS. On web, both methods skip storage
+and transmission. Input validation still applies.
+
 ### Campaign links and integration IDs
 
 Pass a trusted incoming link to `await AppActor.instance.collectAttributionFromUrl(url)` after consent.
 The helper reads only the query. It saves `ttclid`, `gclid`, `gbraid` and
 `wbraid` as integration IDs. The first available ID in that order, then
 `fbclid`, becomes `click_id`. The raw `fbclid` is kept in attribution
-metadata separately from `fbc`.
+metadata. A valid `fbclid` also creates one `fbc` integration ID in the
+format `fb.1.<timestampMs>.<fbclid>` using Unix time in milliseconds.
 
 `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` and
 `utm_id` map to source, medium, campaign, keyword, creative and campaign ID.
@@ -205,7 +222,7 @@ byte order marks and oversized values are skipped. Limits in UTF-16 units
 are 8192 per link, 64 for source, 120 for campaign ID and 255 for other
 values. No full URL or IP is sent.
 
-`AppActorIntegrationIdentifier` supports 42 keys. `OneSignalPlayerId` still sends
+`AppActorIntegrationIdentifier` supports 53 keys. `OneSignalPlayerId` still sends
 `onesignal_id`. Use `OneSignalExternalId` for `onesignal_external_id`.
 Await link collection before switching users. A reset, login, logout or new
 configuration on this instance stops the remaining writes. If an ID write
@@ -289,7 +306,7 @@ call is sent, and iOS-only APIs called elsewhere throw `UnsupportedError`.
   `getCachedRemoteConfigs()`, `getCachedCustomerInfo()`, `activeEntitlementKeysOffline()`, `canMakePurchases()`,
   `getStorefront()`, `getStoreCapabilities()`
 - Customer data: `setAttributes()`, `setAttribute()`, `unsetAttribute()`, `setEmail()`, `setDisplayName()`,
-  `setPhoneNumber()`, `setPushToken()`, `collectDeviceIdentifiers()`
+  `setPhoneNumber()`, `setPushToken()`, `setAdConsent()`, `collectIabTcfConsent()`, `collectDeviceIdentifiers()`
 - Attribution and integrations: `setIntegrationIdentifier()`, `setCustomIntegrationIdentifier()`,
   `unsetIntegrationIdentifier()`, `unsetCustomIntegrationIdentifier()`, `updateAttribution()`, `collectAttributionFromUrl()`
 - Remote config and experiments: `getRemoteConfigs()`, `getRemoteConfig()`, `getRemoteConfigBool()`,

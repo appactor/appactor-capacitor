@@ -140,6 +140,17 @@ export enum AppActorIntegrationIdentifier {
   Idfv = 'idfv',
   GpsAdid = 'gps_adid',
   AppSetId = 'app_set_id',
+  AppMetricaProfileId = 'appmetrica_profile_id',
+  AppMetricaDeviceId = 'appmetrica_device_id',
+  CleverTapObjectId = 'clevertap_object_id',
+  CleverTapIdentity = 'clevertap_identity',
+  MParticleMpid = 'mpid',
+  AppsFlyerCustomerUserId = 'appsflyer_customer_user_id',
+  BrazeId = 'braze_id',
+  BrazeAlias = 'braze_alias',
+  CustomerIoCioId = 'cio_id',
+  FireAdid = 'fire_adid',
+  AndroidId = 'android_id',
 }
 
 export enum AppActorAttributionProvider {
@@ -480,6 +491,17 @@ export function appActorIntegrationIdentifierFromString(
     idfv: AppActorIntegrationIdentifier.Idfv,
     gpsAdid: AppActorIntegrationIdentifier.GpsAdid,
     appSetId: AppActorIntegrationIdentifier.AppSetId,
+    appMetricaProfileId: AppActorIntegrationIdentifier.AppMetricaProfileId,
+    appMetricaDeviceId: AppActorIntegrationIdentifier.AppMetricaDeviceId,
+    cleverTapObjectId: AppActorIntegrationIdentifier.CleverTapObjectId,
+    cleverTapIdentity: AppActorIntegrationIdentifier.CleverTapIdentity,
+    mParticleMpid: AppActorIntegrationIdentifier.MParticleMpid,
+    appsFlyerCustomerUserId: AppActorIntegrationIdentifier.AppsFlyerCustomerUserId,
+    brazeId: AppActorIntegrationIdentifier.BrazeId,
+    brazeAlias: AppActorIntegrationIdentifier.BrazeAlias,
+    customerIoCioId: AppActorIntegrationIdentifier.CustomerIoCioId,
+    fireAdid: AppActorIntegrationIdentifier.FireAdid,
+    androidId: AppActorIntegrationIdentifier.AndroidId,
   });
 }
 

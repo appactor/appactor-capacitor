@@ -9,7 +9,7 @@ export type {
   AppActorSearchAdsOptions,
 } from './appactor';
 export { AppActorAttributeValue, AppActorAttribution } from './attributes';
-export type { AppActorAttributionOptions, AppActorKeyValueInput } from './attributes';
+export type { AppActorAdConsent, AppActorAttributionOptions, AppActorKeyValueInput } from './attributes';
 export {
   AppActorAttributionProvider,
   AppActorAttributionStatus,
