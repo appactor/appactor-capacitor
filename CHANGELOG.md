@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4
+
+- Updated native SDK pins to `AppActorPlugin` `0.3.4` (iOS) and `com.appactor:appactor-plugin` `3.0.4` (Android), resolving Android `CancellationException` bridge hangs, 3-day Play auto-refund edge cases, and iOS offline StoreKit / retry backoff issues.
+- Validated `Date` instances before `.toISOString()` in `AppActorAttributeValue.dateTime()` and `appActorModelEquals()`, aligned bridge error codes (`1097–1099`), and added `PrivacyInfo.xcprivacy` to the iOS SPM/CocoaPods bundle.
+
 ## 0.3.3
 
 - Updated native SDK pins to `AppActorPlugin` `0.3.3` (iOS) and `com.appactor:appactor-plugin` `3.0.3` (Android).
