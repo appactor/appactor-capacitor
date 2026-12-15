@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
@@ -27,3 +28,68 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  verify-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [current, '0.3.5']
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: ${{ matrix.revision == 'current' && github.sha || '949055f98167785744b55d7fd79cf085723aa2f0' }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - run: npm ci
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            17
+      - name: Run Gradle on JDK 17 with the Java 21 compiler required by Capacitor 8
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/capacitor-gradle
+        run: |
+          mkdir -p "$GRADLE_USER_HOME/init.d"
+          echo 'org.gradle.java.installations.fromEnv=JAVA_HOME_21_X64' > "$GRADLE_USER_HOME/gradle.properties"
+          cat > "$GRADLE_USER_HOME/init.d/java.gradle" <<'EOF'
+          allprojects {
+              plugins.withId('com.android.library') {
+                  java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+              }
+          }
+          EOF
+          npm run verify:android
+          find android/build -name 'TEST-*.AppActorCapacitorPluginTest.xml' -print -quit | grep -q .
+
+  verify-ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [current, '0.3.5']
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: ${{ matrix.revision == 'current' && github.sha || '949055f98167785744b55d7fd79cf085723aa2f0' }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Run the Swift tests on an available iPhone simulator
+        run: |
+          IOS_SIMULATOR=$(xcrun simctl list devices available -j | node -e '
+            const {devices} = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            const phone = Object.values(devices).flat().find(d => d.name.startsWith("iPhone"));
+            if (!phone) throw new Error("No available iPhone simulator");
+            process.stdout.write(phone.name);
+          ')
+          export IOS_SIMULATOR
+          npm run verify:ios
