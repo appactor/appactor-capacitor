@@ -8,14 +8,11 @@ export type {
   AppActorRestorePurchasesOptions,
   AppActorSearchAdsOptions,
 } from './appactor';
-export { AppActorAttributeValue, AppActorAttribution } from './attributes';
-export type { AppActorAdConsent, AppActorAttributionOptions, AppActorKeyValueInput } from './attributes';
+export { AppActorAttributeValue } from './attributes';
+export type { AppActorKeyValueInput } from './attributes';
 export {
-  AppActorAttributionProvider,
-  AppActorAttributionStatus,
   AppActorCancellationReason,
   AppActorConfigValueType,
-  AppActorIntegrationIdentifier,
   AppActorLogLevel,
   AppActorOfferPaymentMode,
   AppActorOwnershipType,
@@ -31,16 +28,10 @@ export {
   AppActorSubscriptionReplacementMode,
   AppActorSubscriptionStatus,
   AppActorVerificationResult,
-  appActorAttributionProviderFromString,
-  appActorAttributionProviderWireValue,
-  appActorAttributionStatusFromString,
-  appActorAttributionStatusWireValue,
   appActorCancellationReasonFromString,
   appActorCancellationReasonWireValue,
   appActorConfigValueTypeFromString,
   appActorConfigValueTypeWireValue,
-  appActorIntegrationIdentifierFromString,
-  appActorIntegrationIdentifierWireValue,
   appActorLogLevelFromString,
   appActorLogLevelWireValue,
   appActorOfferPaymentModeFromString,

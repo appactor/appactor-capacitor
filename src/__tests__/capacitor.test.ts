@@ -229,7 +229,6 @@ describe('AppActor Capacitor bridge', () => {
     await expect(AppActor.instance.canMakePurchases()).resolves.toBe(false);
     await expect(AppActor.instance.getStorefront()).resolves.toBeNull();
     await expect(AppActor.instance.getStoreCapabilities()).resolves.toEqual(new Set());
-    await expect(AppActor.instance.enableInstallReferrer()).resolves.toBeUndefined();
 
     expect(mocks.execute).not.toHaveBeenCalled();
   });
@@ -287,9 +286,9 @@ describe('AppActor Capacitor bridge', () => {
     const { AppActor } = await loadSdk();
 
     // 512 two-byte characters are 1024 bytes: the limit exactly.
-    await AppActor.instance.setCustomIntegrationIdentifier('custom_id', 'é'.repeat(512));
-    await expect(AppActor.instance.setCustomIntegrationIdentifier('custom_id', 'é'.repeat(513))).rejects.toThrow(
-      'Integration identifier value must be at most 1024 bytes.',
+    await AppActor.instance.setAttribute('custom_id', 'é'.repeat(512));
+    await expect(AppActor.instance.setAttribute('custom_id', 'é'.repeat(513))).rejects.toThrow(
+      'value strings must be at most 1024 bytes.',
     );
     expect(mocks.execute).toHaveBeenCalledTimes(1);
   });
@@ -409,13 +408,11 @@ describe('AppActor Capacitor bridge', () => {
     await AppActor.instance.setEmail(cleared);
     await AppActor.instance.setDisplayName(cleared);
     await AppActor.instance.setPhoneNumber(cleared);
-    await AppActor.instance.setPushToken(cleared);
 
     expect(mocks.execute.mock.calls).toEqual([
       ['set_email', JSON.stringify({ email: null })],
       ['set_display_name', JSON.stringify({ display_name: null })],
       ['set_phone_number', JSON.stringify({ phone_number: null })],
-      ['set_push_token', JSON.stringify({ push_token: null })],
     ]);
   });
 
@@ -440,30 +437,6 @@ describe('AppActor Capacitor bridge', () => {
     expect(appActorStoreFromString('constructor')).toBe(AppActorStore.Unknown);
     expect(AppActorOfferings.fromJson({ all: {} }).offering('toString')).toBeUndefined();
     expect(new AppActorExperiment('exp', null).get('constructor')).toBeUndefined();
-  });
-
-  it('keeps attribution metadata from a one-shot iterator for a retry', async () => {
-    const { AppActorAttribution, AppActorAttributionProvider } = await loadSdk();
-    const metadata = new Map<string, unknown>([['rank', 2]]).entries();
-
-    const attribution = new AppActorAttribution({ provider: AppActorAttributionProvider.AppsFlyer, metadata });
-
-    expect(attribution.toJson()).toEqual({ provider: 'appsflyer', metadata: { rank: 2 } });
-    expect(attribution.toJson()).toEqual({ provider: 'appsflyer', metadata: { rank: 2 } });
-  });
-
-  it('keeps numeric attribution IDs as strings and drops fields of other types, as RN does', async () => {
-    const { AppActorAttribution, AppActorAttributionProvider } = await loadSdk();
-
-    const attribution = new AppActorAttribution({
-      provider: AppActorAttributionProvider.Meta,
-      campaign: 'spring',
-      campaignId: 12345 as unknown as string,
-      adId: { id: 1 } as unknown as string,
-      attributedAt: new Date('not a date'),
-    });
-
-    expect(attribution.toJson()).toEqual({ provider: 'meta', campaign_id: '12345', campaign: 'spring' });
   });
 
   it('rejects attribute strings over 1024 bytes before native, as native would', async () => {

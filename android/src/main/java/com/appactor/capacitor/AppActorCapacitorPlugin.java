@@ -69,7 +69,7 @@ public class AppActorCapacitorPlugin extends Plugin {
             return;
         }
         String payload = call.getString("payload", "{}");
-        getBridge().executeOnMainThread(() -> dispatch(call, method, payload));
+        runOnMainThread(() -> dispatch(call, method, payload));
     }
 
     @Override
@@ -97,6 +97,14 @@ public class AppActorCapacitorPlugin extends Plugin {
         AppActorPlugin.INSTANCE.startEventListening();
     }
 
+    void runOnMainThread(Runnable action) {
+        getBridge().executeOnMainThread(action);
+    }
+
+    CoroutineContext dispatchContext() {
+        return Dispatchers.getMain().plus(JobKt.Job(null));
+    }
+
     /**
      * Runs the dispatcher's suspend entry point on the main thread. Its callback entry point never calls back when a
      * request ends in a CancellationException (a Google Play connection timeout does), which would leave the
@@ -106,7 +114,7 @@ public class AppActorCapacitorPlugin extends Plugin {
         // Google Play Billing launches its purchase flow from the current Activity.
         AppActorPlugin.INSTANCE.setActivity(getActivity());
         // Main thread plus a job of its own, as the callback entry point gives each request.
-        CoroutineContext context = Dispatchers.getMain().plus(JobKt.Job(null));
+        CoroutineContext context = dispatchContext();
         Continuation<String> completion = new Continuation<>() {
             @Override
             public CoroutineContext getContext() {
@@ -130,7 +138,7 @@ public class AppActorCapacitorPlugin extends Plugin {
     }
 
     /** Resolves on the plugin thread, behind any event the SDK emitted during the call: events go through it too. */
-    private void respond(PluginCall call, String response) {
+    void respond(PluginCall call, String response) {
         JSObject result = new JSObject();
         result.put("response", response);
         getBridge().execute(() -> call.resolve(result));

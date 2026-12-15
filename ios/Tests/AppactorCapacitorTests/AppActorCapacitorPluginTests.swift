@@ -21,17 +21,7 @@ final class AppActorCapacitorPluginTests: XCTestCase {
         XCTAssertNil(envelope["error"])
     }
 
-    func testNativeDispatcherRecognizesEmptyAdConsentWithoutConfiguration() throws {
-        let response = try execute(["method": "set_ad_consent", "payload": "{}"])
-        XCTAssertEqual(decode(response)?["success"] as? Bool, true)
-    }
-
-    func testCollectIabTcfConsentResolvesThroughNativePlugin() throws {
-        let response = try execute(["method": "collect_iab_tcf_consent", "payload": "{}"])
-        XCTAssertEqual(decode(response)?["success"] as? Bool, true)
-    }
-
-    func testIntegrationAndLinkPayloadsPassThroughExecute() throws {
+    func testPayloadsPassThroughExecute() throws {
         final class RecordingPlugin: AppActorCapacitorPlugin {
             var received: (String, String)?
             override func dispatch(method: String, payload: String, completion: @escaping @Sendable (String) -> Void) {
@@ -41,11 +31,8 @@ final class AppActorCapacitorPluginTests: XCTestCase {
         }
         let plugin = RecordingPlugin()
         let calls = [
-            ("set_ad_consent", #"{"ad_user_data":false,"ad_personalization":true,"tc_string":"abc.DEF-1"}"#),
-            ("set_integration_identifier", #"{"type":"fbc","value":"fb.1.1789123456789.f"}"#),
-            ("set_integration_identifier", #"{"type":"onesignal_external_id","value":"external"}"#),
-            ("set_integration_identifier", #"{"type":"ttclid","value":"t"}"#),
-            ("update_attribution", #"{"provider":"deep_link","click_id":"t","metadata":{"fbclid":"f"}}"#)
+            ("set_email", #"{"email":"user@example.com"}"#),
+            ("set_attribute", #"{"key":"tier","value":"gold"}"#)
         ]
         for (method, payload) in calls {
             let response = try execute(["method": method, "payload": payload], on: plugin)
@@ -60,6 +47,33 @@ final class AppActorCapacitorPluginTests: XCTestCase {
 
         let error = try XCTUnwrap(decode(response)?["error"] as? [String: Any])
         XCTAssertEqual(error["code"] as? Int, 1003)
+    }
+
+    func testRemovedIntegrationCommandsResolveWithUnknownMethodError() throws {
+        let removedMethods = [
+            "set_integration_identifier",
+            "update_attribution",
+            "set_push_token",
+            "collect_iab_tcf_consent",
+            "collect_attribution_from_url",
+            "collect_device_identifiers",
+            "set_ad_consent",
+            "enable_install_referrer"
+        ]
+
+        for method in removedMethods {
+            let response = try execute(["method": method, "payload": "{}"])
+            let error = try XCTUnwrap(decode(response)?["error"] as? [String: Any], "Expected error for \(method)")
+            XCTAssertEqual(error["code"] as? Int, 1003, "Expected 1003 for \(method)")
+        }
+    }
+
+    func testAppleSearchAdsCommandsRemainRegistered() throws {
+        for method in ["enable_apple_search_ads_tracking", "get_asa_diagnostics"] {
+            let response = try execute(["method": method, "payload": "{}"])
+            let error = decode(response)?["error"] as? [String: Any]
+            XCTAssertNotEqual(error?["code"] as? Int, 1003, "\(method) must remain registered")
+        }
     }
 
     func testExecuteRejectsWithoutAMethod() throws {
