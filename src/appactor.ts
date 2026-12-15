@@ -578,9 +578,10 @@ export class AppActor {
     await this.sendConsent(METHOD_NAMES.setAdConsent, payload);
   }
 
-  /** Read IABTCF_TCString once from Android preferences. No-op elsewhere. */
+  /** Read IABTCF_TCString once from iOS or Android preferences. */
   async collectIabTcfConsent(): Promise<void> {
-    if (currentPlatform() !== 'android') return;
+    const platform = currentPlatform();
+    if (platform !== 'android' && platform !== 'ios') return;
     await this.sendConsent(METHOD_NAMES.collectIabTcfConsent);
   }
 
@@ -597,7 +598,7 @@ export class AppActor {
   }
 
   async setCustomIntegrationIdentifier(type: AppActorIntegrationIdentifier | string, value: string): Promise<void> {
-    validateIntegrationIdentifierType(String(type));
+    validateIntegrationIdentifierType(type);
     validateIntegrationIdentifierValue(value);
     await this.call(METHOD_NAMES.setIntegrationIdentifier, {
       type,
@@ -606,7 +607,7 @@ export class AppActor {
   }
 
   async unsetCustomIntegrationIdentifier(type: AppActorIntegrationIdentifier | string): Promise<void> {
-    validateIntegrationIdentifierType(String(type));
+    validateIntegrationIdentifierType(type);
     await this.call(METHOD_NAMES.setIntegrationIdentifier, {
       type,
       value: null,

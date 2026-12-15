@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.7
+
+- Enable `collectIabTcfConsent()` on iOS and declare UserDefaults access in the privacy manifest. Keep the fallback for older native plugins.
+- Reject non-string integration identifier types and values with a client-side validation error before calling the native bridge.
+- Pin iOS `AppActorPlugin 0.3.9` for in-memory IDFA delivery, ATT rechecks, first-install attribute transfer and project-scoped receipt storage.
+- Pin Android `com.appactor:appactor-plugin:3.0.10` for advertising ID rotation, verified rejection handling, durable consent delivery, project isolation and R8 fixes.
+
 ## 0.3.6
 
 - Updated native SDK pins to `AppActorPlugin` `0.3.7` (`AppActor 0.3.7`: project-scoped attribute queues, attribution length parity, `collectDeviceIdentifiers()` account-switch race guard, early ASA `installDate`, `ThisDeviceOnly` device Keychain marker) and `com.appactor:appactor-plugin` `3.0.7` (`appactor-android 3.0.7`: zero-disk ad-ID alias protection, prior-account + single-attempt LAT revocation, and project-scoped queues).

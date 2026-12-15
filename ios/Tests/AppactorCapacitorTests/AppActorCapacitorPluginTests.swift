@@ -26,6 +26,11 @@ final class AppActorCapacitorPluginTests: XCTestCase {
         XCTAssertEqual(decode(response)?["success"] as? Bool, true)
     }
 
+    func testCollectIabTcfConsentResolvesThroughNativePlugin() throws {
+        let response = try execute(["method": "collect_iab_tcf_consent", "payload": "{}"])
+        XCTAssertEqual(decode(response)?["success"] as? Bool, true)
+    }
+
     func testIntegrationAndLinkPayloadsPassThroughExecute() throws {
         final class RecordingPlugin: AppActorCapacitorPlugin {
             var received: (String, String)?

@@ -11,8 +11,8 @@ React Native SDKs use, so every AppActor SDK behaves the same way.
 | Capacitor            | 8 (tested with 8.5.2)                                       |
 | iOS                  | 16+ (StoreKit 2)                                            |
 | Android              | minSdk 26 (Google Play Billing)                             |
-| iOS native layer     | `AppActorPlugin` 0.3.7 (Swift Package Manager or CocoaPods) |
-| Android native layer | `com.appactor:appactor-plugin` 3.0.7 (Maven Central)        |
+| iOS native layer     | `AppActorPlugin` 0.3.9 (Swift Package Manager or CocoaPods) |
+| Android native layer | `com.appactor:appactor-plugin` 3.0.10 (Maven Central)       |
 
 Capacitor 9 is still in alpha. This release already has the iOS 16 minimum it needs; support comes once 9 is stable.
 
@@ -24,14 +24,14 @@ npx cap sync
 ```
 
 Swift Package Manager (the default for new Capacitor 8 apps) works out of the box with no `Podfile` changes:
-`AppActor` and `AppActorPlugin` (`0.3.7`) are resolved directly from GitHub via `Package.swift`.
+`AppActor` and `AppActorPlugin` (`0.3.9`) are resolved directly from GitHub via `Package.swift`.
 
 If your app still uses **CocoaPods** instead of Swift Package Manager, resolve `AppActor` and `AppActorPlugin` directly
 from GitHub in `ios/App/Podfile` (CocoaPods Trunk became read-only on December 2, 2026) before running `npx cap sync`:
 
 ```ruby
-pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.7'
-pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.7'
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.9'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.9'
 ```
 
 ## Quick start
@@ -190,7 +190,7 @@ anything reaches native code.
 
 ### Advertising consent
 
-Requires iOS `AppActorPlugin` 0.3.5+ and Android `appactor-plugin` 3.0.5+ (bundled by default in `0.3.6` via iOS `0.3.7` and Android `3.0.7`).
+Requires iOS `AppActorPlugin` 0.3.5+ and Android `appactor-plugin` 3.0.5+ (bundled by default in `0.3.7` via iOS `0.3.9` and Android `3.0.10`).
 
 ```ts
 await AppActor.instance.setAdConsent({ adUserData: false, adPersonalization: false });
@@ -199,10 +199,11 @@ await AppActor.instance.collectIabTcfConsent();
 
 Pass the user's Google DMA choices and optional IAB TCF v2 `tcString` to
 `setAdConsent`. Omitted or null fields stay unchanged. A TC string must
-contain 1–1024 UTF-8 bytes and no whitespace. On Android,
+contain 1–1024 UTF-8 bytes and no whitespace. On iOS and Android,
 `collectIabTcfConsent()` reads `IABTCF_TCString` from default preferences
-once per call. It does nothing on iOS. On web, both methods skip storage
-and transmission. Input validation still applies.
+once per call. With AppActorPlugin 0.3.7, the iOS bridge forwards the TC
+string through `setAdConsent`. Newer plugins can read it directly.
+On web, both methods skip storage and transmission. Input validation still applies.
 
 ### Campaign links and integration IDs
 

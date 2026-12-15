@@ -1,5 +1,6 @@
 import type { AppActorAttributionStatus } from './enums';
 import { AppActorAttributionProvider } from './enums';
+import { AppActorError } from './errors';
 import type { JsonObject } from './internal/json';
 import { byteLength, fromEntries, isIterable, isoDate, isRecord } from './internal/json';
 
@@ -118,11 +119,23 @@ export function validatePhoneNumber(phoneNumber: string): void {
 }
 
 export function validateIntegrationIdentifierType(type: string): void {
+  if (typeof type !== 'string') {
+    throw new AppActorError({
+      code: AppActorError.codeValidation,
+      message: 'Integration identifier type must be a string.',
+    });
+  }
   requireUnpadded(type, 'Integration identifier type');
   validateKeyFormat(type, 'Integration identifier type');
 }
 
 export function validateIntegrationIdentifierValue(value: string): void {
+  if (typeof value !== 'string') {
+    throw new AppActorError({
+      code: AppActorError.codeValidation,
+      message: 'Integration identifier value must be a string.',
+    });
+  }
   requireUnpadded(value, 'Integration identifier value', 1024);
 }
 
