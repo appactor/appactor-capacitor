@@ -6,13 +6,13 @@ remote config, experiments, customer attributes and attribution.
 The plugin is a thin bridge. The work is done by the native AppActor SDKs through the same plugin layer the Flutter and
 React Native SDKs use, so every AppActor SDK behaves the same way.
 
-|                      | Version                                                     |
-| -------------------- | ----------------------------------------------------------- |
-| Capacitor            | 8 (tested with 8.5.2)                                       |
-| iOS                  | 16+ (StoreKit 2)                                            |
-| Android              | minSdk 26 (Google Play Billing)                             |
-| iOS native layer     | `AppActorPlugin` 0.3.9 (Swift Package Manager or CocoaPods) |
-| Android native layer | `com.appactor:appactor-plugin` 3.0.10 (Maven Central)       |
+|                      | Version                                                      |
+| -------------------- | ------------------------------------------------------------ |
+| Capacitor            | 8 (tested with 8.5.2)                                        |
+| iOS                  | 16+ (StoreKit 2)                                             |
+| Android              | minSdk 26 (Google Play Billing)                              |
+| iOS native layer     | `AppActorPlugin` 0.3.10 (Swift Package Manager or CocoaPods) |
+| Android native layer | `com.appactor:appactor-plugin` 3.0.11 (Maven Central)        |
 
 Capacitor 9 is still in alpha. This release already has the iOS 16 minimum it needs; support comes once 9 is stable.
 
@@ -24,14 +24,14 @@ npx cap sync
 ```
 
 Swift Package Manager (the default for new Capacitor 8 apps) works out of the box with no `Podfile` changes:
-`AppActor` and `AppActorPlugin` (`0.3.9`) are resolved directly from GitHub via `Package.swift`.
+`AppActor` and `AppActorPlugin` (`0.3.10`) are resolved directly from GitHub via `Package.swift`.
 
 If your app still uses **CocoaPods** instead of Swift Package Manager, resolve `AppActor` and `AppActorPlugin` directly
 from GitHub in `ios/App/Podfile` (CocoaPods Trunk became read-only on December 2, 2026) before running `npx cap sync`:
 
 ```ruby
-pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.9'
-pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.9'
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.10'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.10'
 ```
 
 ## Quick start
@@ -190,7 +190,7 @@ anything reaches native code.
 
 ### Advertising consent
 
-Requires iOS `AppActorPlugin` 0.3.5+ and Android `appactor-plugin` 3.0.5+ (bundled by default in `0.3.7` via iOS `0.3.9` and Android `3.0.10`).
+Requires iOS `AppActorPlugin` 0.3.5+ and Android `appactor-plugin` 3.0.5+ (bundled by default in `0.3.8` via iOS `0.3.10` and Android `3.0.11`).
 
 ```ts
 await AppActor.instance.setAdConsent({ adUserData: false, adPersonalization: false });

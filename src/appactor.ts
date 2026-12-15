@@ -18,7 +18,7 @@ import type {
   AppActorSubscriptionReplacementMode,
 } from './enums';
 import { parseStoreCapability } from './enums';
-import { UnsupportedError } from './errors';
+import { AppActorError, UnsupportedError } from './errors';
 import {
   AppActorEventStream,
   SDK_EVENTS,
@@ -94,6 +94,7 @@ const METHOD_NAMES = {
   setPhoneNumber: 'set_phone_number',
   setPushToken: 'set_push_token',
   setAdConsent: 'set_ad_consent',
+  collectAttributionFromUrl: 'collect_attribution_from_url',
   collectIabTcfConsent: 'collect_iab_tcf_consent',
   collectDeviceIdentifiers: 'collect_device_identifiers',
   setIntegrationIdentifier: 'set_integration_identifier',
@@ -619,10 +620,20 @@ export class AppActor {
    * metadata and yields one timestamped fbc integration ID.
    */
   async collectAttributionFromUrl(url: string): Promise<void> {
-    const link = parseAttributionUrl(url);
-    if (!link) return;
+    if (typeof url !== 'string' || !url.length || url.length > 8192) return;
     const version = this.identityVersion;
     if (this.pendingReset) await this.pendingReset;
+    if (version !== this.identityVersion) return;
+    try {
+      await execute(METHOD_NAMES.collectAttributionFromUrl, { url });
+      return;
+    } catch (error) {
+      if (!(error instanceof AppActorError) || error.code !== 1003) throw error;
+    }
+    // Only older plugins need separate identifier and campaign writes.
+    if (version !== this.identityVersion) return;
+    const link = parseAttributionUrl(url);
+    if (!link) return;
     let failure: { error: unknown } | undefined;
     for (const [type, value] of link.identifiers) {
       if (version !== this.identityVersion) break;
