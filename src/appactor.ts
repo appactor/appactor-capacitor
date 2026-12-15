@@ -1,24 +1,15 @@
-import { AppActorAttribution, type AppActorAdConsent, type AppActorKeyValueInput } from './attributes';
+import type { AppActorKeyValueInput } from './attributes';
 import {
-  adConsentPayload,
   normalizeAttributeValue,
   normalizeKeyValues,
   validateCustomKey,
   validateEmail,
-  validateIntegrationIdentifierType,
-  validateIntegrationIdentifierValue,
   validatePhoneNumber,
 } from './attributes';
-import { parseAttributionUrl } from './attribution-url';
 import { currentPlatform, execute, isDevelopmentRuntime } from './bridge';
-import type {
-  AppActorIntegrationIdentifier,
-  AppActorLogLevel,
-  AppActorStoreCapability,
-  AppActorSubscriptionReplacementMode,
-} from './enums';
+import type { AppActorLogLevel, AppActorStoreCapability, AppActorSubscriptionReplacementMode } from './enums';
 import { parseStoreCapability } from './enums';
-import { AppActorError, UnsupportedError } from './errors';
+import { UnsupportedError } from './errors';
 import {
   AppActorEventStream,
   SDK_EVENTS,
@@ -51,7 +42,7 @@ import {
 } from './models';
 import { appActorCapacitorVersion } from './version';
 
-const METHOD_NAMES = {
+export const METHOD_NAMES = {
   configure: 'configure',
   reset: 'reset',
   getSdkVersion: 'get_sdk_version',
@@ -81,7 +72,6 @@ const METHOD_NAMES = {
   getCachedCustomerInfo: 'get_cached_customer_info',
   getRemoteConfig: 'get_remote_config',
   purchaseFromIntent: 'purchase_from_intent',
-  enableInstallReferrer: 'enable_install_referrer',
   setFallbackOfferings: 'set_fallback_offerings',
   canMakePurchases: 'can_make_purchases',
   getStorefront: 'get_storefront',
@@ -92,13 +82,6 @@ const METHOD_NAMES = {
   setEmail: 'set_email',
   setDisplayName: 'set_display_name',
   setPhoneNumber: 'set_phone_number',
-  setPushToken: 'set_push_token',
-  setAdConsent: 'set_ad_consent',
-  collectAttributionFromUrl: 'collect_attribution_from_url',
-  collectIabTcfConsent: 'collect_iab_tcf_consent',
-  collectDeviceIdentifiers: 'collect_device_identifiers',
-  setIntegrationIdentifier: 'set_integration_identifier',
-  updateAttribution: 'update_attribution',
 } as const;
 
 const APP_ACTOR_SINGLETON_GUARD = Symbol('AppActor.singleton');
@@ -276,7 +259,6 @@ export class AppActor {
     // configure() doesn't send it too, and put back if this one fails, unless a reset came in between.
     const asaOptions = this.stagedAsaOptions;
     this.stagedAsaOptions = undefined;
-    this.identityVersion += 1;
     const resets = this.resets;
 
     setSdkLogMirroring(isDevelopmentRuntime());
@@ -322,7 +304,6 @@ export class AppActor {
    * only this page knows to wait.
    */
   async reset(): Promise<void> {
-    this.identityVersion += 1;
     // Cleared up front so a configure() made before this resolves keeps what it sets.
     this.resets += 1;
     this.stagedAsaOptions = undefined;
@@ -353,18 +334,7 @@ export class AppActor {
     await this.call(METHOD_NAMES.setLogLevel, { log_level: level });
   }
 
-  async enableInstallReferrer(): Promise<void> {
-    if (currentPlatform() !== 'android') {
-      return;
-    }
-    await this.call(METHOD_NAMES.enableInstallReferrer);
-  }
-
-  // Invalidate multi-call link collection as soon as an identity transition starts.
-  private identityVersion = 0;
-
   async logIn(appUserId: string): Promise<AppActorCustomerInfo> {
-    this.identityVersion += 1;
     const response = await this.call(METHOD_NAMES.logIn, {
       new_app_user_id: appUserId,
     });
@@ -372,7 +342,6 @@ export class AppActor {
   }
 
   async logOut(): Promise<boolean> {
-    this.identityVersion += 1;
     const response = await this.call(METHOD_NAMES.logOut);
     return asBoolean(response.value) === true;
   }
@@ -554,104 +523,6 @@ export class AppActor {
     await this.call(METHOD_NAMES.setPhoneNumber, {
       phone_number: phoneNumber ?? null,
     });
-  }
-
-  async setPushToken(pushToken: string | null): Promise<void> {
-    await this.call(METHOD_NAMES.setPushToken, {
-      push_token: pushToken ?? null,
-    });
-  }
-
-  // A reset can defer dispatch until after another user has been configured.
-  private async sendConsent(method: string, payload?: JsonObject): Promise<void> {
-    const version = this.identityVersion;
-    if (this.pendingReset) await this.pendingReset;
-    if (version === this.identityVersion) await execute(method, payload);
-  }
-
-  /**
-   * Update only the supplied Google DMA and IAB TCF signals. Null fields are unchanged.
-   * Web validates the input without storing or sending it.
-   */
-  async setAdConsent(options?: AppActorAdConsent | null): Promise<void> {
-    const payload = adConsentPayload(options);
-    if (!payload || currentPlatform() === 'web') return;
-    await this.sendConsent(METHOD_NAMES.setAdConsent, payload);
-  }
-
-  /** Read IABTCF_TCString once from iOS or Android preferences. */
-  async collectIabTcfConsent(): Promise<void> {
-    const platform = currentPlatform();
-    if (platform !== 'android' && platform !== 'ios') return;
-    await this.sendConsent(METHOD_NAMES.collectIabTcfConsent);
-  }
-
-  async collectDeviceIdentifiers(): Promise<void> {
-    await this.call(METHOD_NAMES.collectDeviceIdentifiers);
-  }
-
-  async setIntegrationIdentifier(type: AppActorIntegrationIdentifier, value: string): Promise<void> {
-    await this.setCustomIntegrationIdentifier(type, value);
-  }
-
-  async unsetIntegrationIdentifier(type: AppActorIntegrationIdentifier): Promise<void> {
-    await this.unsetCustomIntegrationIdentifier(type);
-  }
-
-  async setCustomIntegrationIdentifier(type: AppActorIntegrationIdentifier | string, value: string): Promise<void> {
-    validateIntegrationIdentifierType(type);
-    validateIntegrationIdentifierValue(value);
-    await this.call(METHOD_NAMES.setIntegrationIdentifier, {
-      type,
-      value,
-    });
-  }
-
-  async unsetCustomIntegrationIdentifier(type: AppActorIntegrationIdentifier | string): Promise<void> {
-    validateIntegrationIdentifierType(type);
-    await this.call(METHOD_NAMES.setIntegrationIdentifier, {
-      type,
-      value: null,
-    });
-  }
-
-  /**
-   * Collect campaign fields from a host link. A valid fbclid is kept in
-   * metadata and yields one timestamped fbc integration ID.
-   */
-  async collectAttributionFromUrl(url: string): Promise<void> {
-    if (typeof url !== 'string' || !url.length || url.length > 8192) return;
-    const version = this.identityVersion;
-    if (this.pendingReset) await this.pendingReset;
-    if (version !== this.identityVersion) return;
-    try {
-      await execute(METHOD_NAMES.collectAttributionFromUrl, { url });
-      return;
-    } catch (error) {
-      if (!(error instanceof AppActorError) || error.code !== 1003) throw error;
-    }
-    // Only older plugins need separate identifier and campaign writes.
-    if (version !== this.identityVersion) return;
-    const link = parseAttributionUrl(url);
-    if (!link) return;
-    let failure: { error: unknown } | undefined;
-    for (const [type, value] of link.identifiers) {
-      if (version !== this.identityVersion) break;
-      try {
-        await this.setCustomIntegrationIdentifier(type, value);
-      } catch (error) {
-        // A rejected ID must not discard the other IDs or the campaign.
-        failure ??= { error };
-      }
-    }
-    if (version === this.identityVersion) {
-      await this.updateAttribution(AppActorAttribution.customProvider('deep_link', link.attribution));
-    }
-    if (failure) throw failure.error;
-  }
-
-  async updateAttribution(attribution: AppActorAttribution): Promise<void> {
-    await this.call(METHOD_NAMES.updateAttribution, attribution.toJson());
   }
 
   async getRemoteConfigs(): Promise<AppActorRemoteConfigs> {

@@ -1,18 +1,18 @@
 # AppActor Capacitor
 
 Server-authoritative in-app purchases for Capacitor apps on iOS and Android: purchases, entitlements, offerings,
-remote config, experiments, customer attributes and attribution.
+remote config, experiments and customer attributes.
 
 The plugin is a thin bridge. The work is done by the native AppActor SDKs through the same plugin layer the Flutter and
 React Native SDKs use, so every AppActor SDK behaves the same way.
 
-|                      | Version                                                      |
-| -------------------- | ------------------------------------------------------------ |
-| Capacitor            | 8 (tested with 8.5.2)                                        |
-| iOS                  | 16+ (StoreKit 2)                                             |
-| Android              | minSdk 26 (Google Play Billing)                              |
-| iOS native layer     | `AppActorPlugin` 0.3.10 (Swift Package Manager or CocoaPods) |
-| Android native layer | `com.appactor:appactor-plugin` 3.0.11 (Maven Central)        |
+|                      | Version                                                     |
+| -------------------- | ----------------------------------------------------------- |
+| Capacitor            | 8 (tested with 8.5.2)                                       |
+| iOS                  | 16+ (StoreKit 2)                                            |
+| Android              | minSdk 26 (Google Play Billing)                             |
+| iOS native layer     | `AppActorPlugin` 0.4.0 (Swift Package Manager or CocoaPods) |
+| Android native layer | `com.appactor:appactor-plugin` 4.0.0 (Maven Central)        |
 
 Capacitor 9 is still in alpha. This release already has the iOS 16 minimum it needs; support comes once 9 is stable.
 
@@ -24,14 +24,14 @@ npx cap sync
 ```
 
 Swift Package Manager (the default for new Capacitor 8 apps) works out of the box with no `Podfile` changes:
-`AppActor` and `AppActorPlugin` (`0.3.10`) are resolved directly from GitHub via `Package.swift`.
+`AppActor` and `AppActorPlugin` (`0.4.0`) are resolved directly from GitHub via `Package.swift`.
 
 If your app still uses **CocoaPods** instead of Swift Package Manager, resolve `AppActor` and `AppActorPlugin` directly
 from GitHub in `ios/App/Podfile` (CocoaPods Trunk became read-only on December 2, 2026) before running `npx cap sync`:
 
 ```ruby
-pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.10'
-pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.10'
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.4.0'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.4.0'
 ```
 
 ## Quick start
@@ -70,8 +70,8 @@ await AppActor.instance.configure(new AppActorPlatformKeys('pk_ios_…', 'pk_and
 AppActor needs the App Store or Google Play. On the web (`ionic serve`, `vite dev`):
 
 - calls that need the native SDK reject with an `AppActorError` whose code is `AppActorError.codeNativeBridge` (1099);
-- the store helpers answer locally: `canMakePurchases()` is `false`, `getStorefront()` is `null`,
-  `getStoreCapabilities()` is empty and `enableInstallReferrer()` does nothing;
+- the store helpers answer locally: `canMakePurchases()` is `false`, `getStorefront()` is `null` and
+  `getStoreCapabilities()` is empty;
 - iOS-only APIs and `configure(new AppActorPlatformKeys(…))` throw `UnsupportedError`.
 
 Guard the SDK with `Capacitor.isNativePlatform()` when the same code also runs in a browser:
@@ -154,16 +154,10 @@ await AppActor.instance.drainReceiptQueueAndRefreshCustomer(); // explicit recei
 
 `quietSyncPurchases()` is a deprecated alias of `syncPurchases()`.
 
-## Customer attributes and attribution
+## Customer attributes
 
 ```ts
-import {
-  AppActor,
-  AppActorAttributeValue,
-  AppActorAttribution,
-  AppActorAttributionProvider,
-  AppActorIntegrationIdentifier,
-} from 'appactor-capacitor';
+import { AppActor, AppActorAttributeValue } from 'appactor-capacitor';
 
 await AppActor.instance.setAttributes({
   favorite_category: 'watch_faces',
@@ -171,13 +165,8 @@ await AppActor.instance.setAttributes({
   flags: AppActorAttributeValue.boolList([true, false]),
 });
 await AppActor.instance.setEmail('user@example.com');
-await AppActor.instance.setIntegrationIdentifier(AppActorIntegrationIdentifier.AppsFlyerId, 'af-user-123');
-await AppActor.instance.updateAttribution(
-  new AppActorAttribution({
-    provider: AppActorAttributionProvider.Meta,
-    campaign: 'spring_sale',
-  }),
-);
+await AppActor.instance.setDisplayName('Ada Lovelace');
+await AppActor.instance.setPhoneNumber('+15551234567');
 ```
 
 Custom keys are at most 64 characters of letters, digits and `_ . : -`, and can't start with `appactor.` or
@@ -187,51 +176,6 @@ Custom keys are at most 64 characters of letters, digits and `_ . : -`, and can'
 `userCountrySource`. Values are strings (at most 1024 bytes), finite numbers, booleans, `Date`s or flat lists of one primitive type (arrays
 or `Set`s, at most 20 items). Delete with `unsetAttribute(key)`; `null` is rejected. Invalid input throws before
 anything reaches native code.
-
-### Advertising consent
-
-Requires iOS `AppActorPlugin` 0.3.5+ and Android `appactor-plugin` 3.0.5+ (bundled by default in `0.3.8` via iOS `0.3.10` and Android `3.0.11`).
-
-```ts
-await AppActor.instance.setAdConsent({ adUserData: false, adPersonalization: false });
-await AppActor.instance.collectIabTcfConsent();
-```
-
-Pass the user's Google DMA choices and optional IAB TCF v2 `tcString` to
-`setAdConsent`. Omitted or null fields stay unchanged. A TC string must
-contain 1–1024 UTF-8 bytes and no whitespace. On iOS and Android,
-`collectIabTcfConsent()` reads `IABTCF_TCString` from default preferences
-once per call. With AppActorPlugin 0.3.7, the iOS bridge forwards the TC
-string through `setAdConsent`. Newer plugins can read it directly.
-On web, both methods skip storage and transmission. Input validation still applies.
-
-### Campaign links and integration IDs
-
-Pass a trusted incoming link to `await AppActor.instance.collectAttributionFromUrl(url)` after consent.
-The helper reads only the query. It saves `ttclid`, `gclid`, `gbraid` and
-`wbraid` as integration IDs. The first available ID in that order, then
-`fbclid`, becomes `click_id`. The raw `fbclid` is kept in attribution
-metadata. A valid `fbclid` also creates one `fbc` integration ID in the
-format `fb.1.<timestampMs>.<fbclid>` using Unix time in milliseconds.
-
-`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` and
-`utm_id` map to source, medium, campaign, keyword, creative and campaign ID.
-The provider is `deep_link`. The first valid `utm_source` sets `source`,
-`network` and `provider_name`, with `deep_link` as the fallback. The first
-valid value wins per key. Empty values, control characters, zero-width spaces,
-byte order marks and oversized values are skipped. Limits in UTF-16 units
-are 8192 per link, 64 for source, 120 for campaign ID and 255 for other
-values. No full URL or IP is sent.
-
-`AppActorIntegrationIdentifier` supports 53 keys. `OneSignalPlayerId` still sends
-`onesignal_id`. Use `OneSignalExternalId` for `onesignal_external_id`.
-Await link collection before switching users. A reset, login, logout or new
-configuration on this instance stops the remaining writes. If an ID write
-fails, the helper still attempts the other IDs and campaign for the same
-user and reports the error. On iOS, IDFA collection via `collectDeviceIdentifiers()`
-requires existing ATT authorization and host-loaded AppTrackingTransparency
-and AdSupport. On Android, GAID and App Set ID require their respective
-optional Play Services libraries.
 
 ## Events
 
@@ -289,17 +233,15 @@ call is sent, and iOS-only APIs called elsewhere throw `UnsupportedError`.
   `getPendingAsaPurchaseEventCount()`, `getAsaFirstInstallOnDevice()`, `getAsaFirstInstallOnAccount()`.
 - Call `enableSearchAdsTracking()` before `configure()` to turn on Apple Search Ads attribution. It takes an
   `AppActorAsaOptions` or a plain `{ autoTrackPurchases, trackInSandbox, debugMode }` object.
-- Android only: `enableInstallReferrer()` (call after `configure()`; a no-op elsewhere), `getStorefront()` (`null`
-  elsewhere) and `getStoreCapabilities()` (empty elsewhere). `canMakePurchases()` asks Google Play on Android, is
-  `true` on iOS and `false` on the web.
+- Android only: `getStorefront()` (`null` elsewhere) and `getStoreCapabilities()` (empty elsewhere).
+  `canMakePurchases()` asks Google Play on Android, is `true` on iOS and `false` on the web.
 - `getAppUserId()` returns `null` before `configure()`.
 - Await `reset()` before reloading or navigating the page, or before configuring from another WebView: the native SDK
   ignores a `configure()` that arrives while it resets, and only the page that called `reset()` knows to wait.
 
 ## API overview
 
-- Lifecycle: `enableSearchAdsTracking()`, `configure()`, `reset()`, `sdkVersion()`, `setLogLevel()`,
-  `enableInstallReferrer()`
+- Lifecycle: `enableSearchAdsTracking()`, `configure()`, `reset()`, `sdkVersion()`, `setLogLevel()`
 - Identity: `logIn()`, `logOut()`, `getAppUserId()`, `getIsAnonymous()`
 - Commerce: `purchasePackage()`, `restorePurchases()`, `syncPurchases()`, `drainReceiptQueueAndRefreshCustomer()`,
   `setFallbackOfferings()`
@@ -307,9 +249,7 @@ call is sent, and iOS-only APIs called elsewhere throw `UnsupportedError`.
   `getCachedRemoteConfigs()`, `getCachedCustomerInfo()`, `activeEntitlementKeysOffline()`, `canMakePurchases()`,
   `getStorefront()`, `getStoreCapabilities()`
 - Customer data: `setAttributes()`, `setAttribute()`, `unsetAttribute()`, `setEmail()`, `setDisplayName()`,
-  `setPhoneNumber()`, `setPushToken()`, `setAdConsent()`, `collectIabTcfConsent()`, `collectDeviceIdentifiers()`
-- Attribution and integrations: `setIntegrationIdentifier()`, `setCustomIntegrationIdentifier()`,
-  `unsetIntegrationIdentifier()`, `unsetCustomIntegrationIdentifier()`, `updateAttribution()`, `collectAttributionFromUrl()`
+  `setPhoneNumber()`
 - Remote config and experiments: `getRemoteConfigs()`, `getRemoteConfig()`, `getRemoteConfigBool()`,
   `getRemoteConfigString()`, `getRemoteConfigNumber()`, `getRemoteConfigInt()`, `getExperiment()`,
   `getExperimentAssignment()`
