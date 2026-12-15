@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6
+
+- Updated native SDK pins to `AppActorPlugin` `0.3.7` (`AppActor 0.3.7`: project-scoped attribute queues, attribution length parity, `collectDeviceIdentifiers()` account-switch race guard, early ASA `installDate`, `ThisDeviceOnly` device Keychain marker) and `com.appactor:appactor-plugin` `3.0.7` (`appactor-android 3.0.7`: zero-disk ad-ID alias protection, prior-account + single-attempt LAT revocation, and project-scoped queues).
+
 ## 0.3.5
 
 - Updated native SDK pins to `AppActorPlugin` `0.3.6` (iOS, with simplified `PrivacyInfo.xcprivacy`) and `com.appactor:appactor-plugin` `3.0.6` (Android, with `INTERNET` permission and R8 Full Mode Tink rules).

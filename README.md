@@ -11,8 +11,8 @@ React Native SDKs use, so every AppActor SDK behaves the same way.
 | Capacitor            | 8 (tested with 8.5.2)                                       |
 | iOS                  | 16+ (StoreKit 2)                                            |
 | Android              | minSdk 26 (Google Play Billing)                             |
-| iOS native layer     | `AppActorPlugin` 0.3.6 (Swift Package Manager or CocoaPods) |
-| Android native layer | `com.appactor:appactor-plugin` 3.0.6 (Maven Central)        |
+| iOS native layer     | `AppActorPlugin` 0.3.7 (Swift Package Manager or CocoaPods) |
+| Android native layer | `com.appactor:appactor-plugin` 3.0.7 (Maven Central)        |
 
 Capacitor 9 is still in alpha. This release already has the iOS 16 minimum it needs; support comes once 9 is stable.
 
@@ -24,14 +24,14 @@ npx cap sync
 ```
 
 Swift Package Manager (the default for new Capacitor 8 apps) works out of the box with no `Podfile` changes:
-`AppActor` and `AppActorPlugin` (`0.3.6`) are resolved directly from GitHub via `Package.swift`.
+`AppActor` and `AppActorPlugin` (`0.3.7`) are resolved directly from GitHub via `Package.swift`.
 
 If your app still uses **CocoaPods** instead of Swift Package Manager, resolve `AppActor` and `AppActorPlugin` directly
 from GitHub in `ios/App/Podfile` (CocoaPods Trunk became read-only on December 2, 2026) before running `npx cap sync`:
 
 ```ruby
-pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.6'
-pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.6'
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.7'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.7'
 ```
 
 ## Quick start
@@ -190,7 +190,7 @@ anything reaches native code.
 
 ### Advertising consent
 
-Requires iOS `AppActorPlugin` 0.3.5+ and Android `appactor-plugin` 3.0.5+ (bundled by default in `0.3.5` via iOS `0.3.6` and Android `3.0.6`).
+Requires iOS `AppActorPlugin` 0.3.5+ and Android `appactor-plugin` 3.0.5+ (bundled by default in `0.3.6` via iOS `0.3.7` and Android `3.0.7`).
 
 ```ts
 await AppActor.instance.setAdConsent({ adUserData: false, adPersonalization: false });
