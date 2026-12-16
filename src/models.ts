@@ -401,6 +401,7 @@ export class AppActorEntitlementInfo {
     public readonly renewedAt?: string,
     public readonly activePromotionalOfferType?: string,
     public readonly activePromotionalOfferId?: string,
+    public readonly productType?: AppActorProductType,
   ) {}
 
   static fromJson(json: JsonObject): AppActorEntitlementInfo {
@@ -430,6 +431,7 @@ export class AppActorEntitlementInfo {
       optionalString(json.renewed_at, 'renewed_at'),
       optionalString(json.active_promotional_offer_type, 'active_promotional_offer_type'),
       optionalString(json.active_promotional_offer_id, 'active_promotional_offer_id'),
+      optionalEnum(json.product_type, 'product_type', parseProductType),
     );
   }
 }
@@ -457,7 +459,13 @@ export class AppActorSubscriptionInfo {
     public readonly latestTransactionId?: string,
     public readonly activePromotionalOfferType?: string,
     public readonly activePromotionalOfferId?: string,
+    public readonly productType?: AppActorProductType,
+    public readonly willRenew?: boolean,
   ) {}
+
+  get subscriptionStatus(): AppActorSubscriptionStatus | undefined {
+    return this.status == null ? undefined : parseSubscriptionStatus(this.status);
+  }
 
   static fromJson(json: JsonObject): AppActorSubscriptionInfo {
     return new AppActorSubscriptionInfo(
@@ -482,6 +490,8 @@ export class AppActorSubscriptionInfo {
       optionalString(json.latest_transaction_id, 'latest_transaction_id'),
       optionalString(json.active_promotional_offer_type, 'active_promotional_offer_type'),
       optionalString(json.active_promotional_offer_id, 'active_promotional_offer_id'),
+      optionalEnum(json.product_type, 'product_type', parseProductType),
+      optionalBoolean(json.will_renew, 'will_renew'),
     );
   }
 }
@@ -498,6 +508,7 @@ export class AppActorNonSubscription {
     public readonly isSandbox?: boolean,
     public readonly isConsumable?: boolean,
     public readonly isRefund?: boolean,
+    public readonly productType?: AppActorProductType,
   ) {}
 
   static fromJson(json: JsonObject): AppActorNonSubscription {
@@ -512,6 +523,7 @@ export class AppActorNonSubscription {
       optionalBoolean(json.is_sandbox, 'is_sandbox'),
       optionalBoolean(json.is_consumable, 'is_consumable'),
       optionalBoolean(json.is_refund, 'is_refund'),
+      optionalEnum(json.product_type, 'product_type', parseProductType),
     );
   }
 }
