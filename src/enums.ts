@@ -30,6 +30,7 @@ export enum AppActorPackageType {
 
 export enum AppActorProductType {
   Subscription = 'subscription',
+  NonRenewingSubscription = 'non_renewing_subscription',
   NonConsumable = 'non_consumable',
   Consumable = 'consumable',
   Unknown = 'unknown',
@@ -38,6 +39,7 @@ export enum AppActorProductType {
 export enum AppActorOwnershipType {
   Purchased = 'purchased',
   FamilyShared = 'family_shared',
+  Promotional = 'promotional',
   Unknown = 'unknown',
 }
 

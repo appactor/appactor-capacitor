@@ -25,6 +25,7 @@ import {
   AppActorOptions,
   AppActorOffering,
   AppActorOfferings,
+  AppActorOwnershipType,
   AppActorPackage,
   AppActorPackageType,
   appActorPackageTypeFromString,
@@ -1394,6 +1395,52 @@ describe('AppActor Capacitor', () => {
     expect(entitlement.activePromotionalOfferType).toBe('intro7d');
     expect(entitlement.activePromotionalOfferId).toBe('offer_123');
     expect(offerings.verification).toBe(AppActorVerificationResult.VerifiedOnDevice);
+  });
+
+  it('preserves lifetime, promotional and prepaid renewal flags in customer info', () => {
+    const info = AppActorCustomerInfo.fromJson({
+      entitlements: {
+        lifetime: { period_type: 'lifetime', will_renew: false },
+        promo: { ownership_type: 'promotional', will_renew: false },
+        prepaid: { product_type: 'non_renewing_subscription', will_renew: false },
+      },
+      subscriptions: { prepaid: { product_type: 'non_renewing_subscription', will_renew: false } },
+    });
+
+    expect(info.entitlements.lifetime.willRenew).toBe(false);
+    expect(info.entitlements.promo).toMatchObject({
+      ownershipType: AppActorOwnershipType.Promotional,
+      willRenew: false,
+    });
+    const prepaid = { productType: AppActorProductType.NonRenewingSubscription, willRenew: false };
+    expect(info.entitlements.prepaid).toMatchObject(prepaid);
+    expect(info.subscriptions.prepaid).toMatchObject(prepaid);
+  });
+
+  it('preserves non-renewing product types and non-subscription base plans', () => {
+    const product = { product_type: 'non_renewing_subscription', base_plan_id: 'pass-30d' };
+    const info = AppActorCustomerInfo.fromJson({ non_subscriptions: { pass: [product] } });
+    const pkg = testPackage(product);
+
+    expect(pkg.productType).toBe(AppActorProductType.NonRenewingSubscription);
+    expect(pkg.toPurchaseParams().product_type).toBe('non_renewing_subscription');
+    expect(info.nonSubscriptions.pass[0]).toMatchObject({
+      productType: AppActorProductType.NonRenewingSubscription,
+      basePlanId: 'pass-30d',
+    });
+  });
+
+  it.each(['grace', 'grace_period'])('preserves %s and its expiry in customer info', (status) => {
+    const expiresAt = '2026-12-20T00:00:00Z';
+    const info = AppActorCustomerInfo.fromJson({
+      entitlements: { pro: { subscription_status: status, grace_period_expires_at: expiresAt } },
+      subscriptions: { monthly: { status, grace_period_expires_at: expiresAt } },
+    });
+
+    const grace = { subscriptionStatus: AppActorSubscriptionStatus.GracePeriod, gracePeriodExpiresAt: expiresAt };
+    expect(appActorSubscriptionStatusFromString(status)).toBe(AppActorSubscriptionStatus.GracePeriod);
+    expect(info.entitlements.pro).toMatchObject(grace);
+    expect(info.subscriptions.monthly).toMatchObject({ status, ...grace });
   });
 
   it('parses promotional offer fields on subscription info', () => {
