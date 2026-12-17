@@ -2382,6 +2382,26 @@ describe('AppActor Capacitor', () => {
     expect(() => AppActorSubscriptionOffer.fromJson({ period: 'P7D' })).toThrow('period must be an object.');
   });
 
+  it('parses an optional exposure token on experiment assignments', () => {
+    const assignment = { experiment_key: 'paywall_v2' };
+    const withToken = AppActorExperimentAssignment.fromJson({ ...assignment, exposure_token: 'token_123' });
+    const withoutToken = AppActorExperimentAssignment.fromJson(assignment);
+
+    expect(withToken.exposureToken).toBe('token_123');
+    expect(withoutToken.exposureToken).toBeNull();
+    expect(withToken.equals(withoutToken)).toBe(false);
+  });
+
+  it.each([true, false])('tracks experiment exposure and returns reported=%s', async (reported) => {
+    mockExecute.mockResolvedValueOnce(success({ reported }));
+
+    await expect(AppActor.instance.trackExposure('paywall_v2')).resolves.toBe(reported);
+    expect(mockExecute).toHaveBeenCalledWith(
+      'track_experiment_exposure',
+      JSON.stringify({ experiment_key: 'paywall_v2' }),
+    );
+  });
+
   it('parses experiment targets, holdout, and exposure metadata via getExperiment and getExperimentAssignment', async () => {
     const wireAssignment = {
       experiment_id: 'exp_paywall',

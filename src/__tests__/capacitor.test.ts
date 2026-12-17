@@ -801,6 +801,7 @@ describe('AppActor Capacitor bridge', () => {
     const calls = [
       () => AppActor.instance.getExperimentAssignment('paywall_test'),
       () => AppActor.instance.getExperiment('paywall_test'),
+      () => AppActor.instance.trackExposure('paywall_test'),
     ];
 
     for (const run of calls) {

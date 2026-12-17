@@ -181,6 +181,7 @@ export class AppActorExperimentAssignment {
     public readonly isHoldout = false,
     public readonly exposureMode: string | null = null,
     public readonly shouldReportExposure = false,
+    public readonly exposureToken: string | null = null,
   ) {}
 
   equals(other: unknown): boolean {
@@ -200,6 +201,7 @@ export class AppActorExperimentAssignment {
       optionalBoolean(json.is_holdout, 'is_holdout') ?? false,
       optionalString(json.exposure_mode, 'exposure_mode') ?? null,
       optionalBoolean(json.should_report_exposure, 'should_report_exposure') ?? false,
+      optionalString(json.exposure_token, 'exposure_token') ?? null,
     );
   }
 }
