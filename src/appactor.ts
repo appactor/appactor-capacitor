@@ -58,6 +58,7 @@ export const METHOD_NAMES = {
   activeEntitlementKeysOffline: 'active_entitlement_keys_offline',
   getRemoteConfigs: 'get_remote_configs',
   getExperimentAssignment: 'get_experiment_assignment',
+  trackExperimentExposure: 'track_experiment_exposure',
   setLogLevel: 'set_log_level',
   enableAppleSearchAdsTracking: 'enable_apple_search_ads_tracking',
   presentOfferCodeRedeemSheet: 'present_offer_code_redeem_sheet',
@@ -556,6 +557,13 @@ export class AppActor {
    */
   async getExperiment(experimentKey: string): Promise<AppActorExperiment> {
     return new AppActorExperiment(experimentKey, await this.getExperimentAssignment(experimentKey));
+  }
+
+  async trackExposure(experimentKey: string): Promise<boolean> {
+    const response = await this.call(METHOD_NAMES.trackExperimentExposure, {
+      experiment_key: experimentKey,
+    });
+    return Boolean(response.reported);
   }
 
   async getRemoteConfig(key: string): Promise<AppActorRemoteConfigItem | null> {
